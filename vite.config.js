@@ -1,1 +1,1 @@
-import {defineConfig} from "vite";import react from "@vitejs/plugin-react";export default defineConfig({plugins:[react()],base:"/daily-game-club/"});
+import {defineConfig} from 'vite';import react from '@vitejs/plugin-react';export default defineConfig({base:'/daily-game-club/',plugins:[react()]});

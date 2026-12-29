@@ -1,34 +1,14 @@
 # Daily Game Club
 
-A playful, mobile-friendly home for daily puzzle games and future friend competitions.
+A mobile-first daily puzzle shelf. Embedded publisher pages are available where their headers permit framing; other games lead to their official websites. Scores are manually entered or pasted, not scraped or automatically verified. A guest can retain one pending result through OAuth before playing additional games.
 
-## Current preview
-- Discover popular free daily games.
-- Add or remove games from your personal list.
-- Reorder games and mark today's puzzles completed.
-- Favorites and checkmarks currently live in browser localStorage, **not** in a user account.
+## Deploy and configure
 
-## Not yet implemented
-Google sign-in, Supabase profiles, invitations, score sharing, game requests, audit logs, and IP logging. No account information is being collected by this preview.
+1. Use an approved Supabase project, apply `supabase/game-club-schema.sql`, and enable Google OAuth. Add `https://track001.github.io/daily-game-club/` to Auth Redirect URLs without removing other existing redirects. Never commit OAuth secrets or service-role keys.
+2. Set GitHub Actions repository variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (publishable client credentials only). The deployment job injects these at build time.
+3. Run `npm ci && npm run build` and deploy with GitHub Pages Actions.
 
-## GitHub Pages deployment
-In **Settings → Pages → Build and deployment**, select **GitHub Actions**. The workflow at `.github/workflows/deploy.yml` builds the Vite app and deploys `dist/` on pushes to `main` or manual runs. Base path: `/daily-game-club/`.
+Results, requests, and profiles are owner-only by default. Opt-in result display uses a limited authenticated daily feed; explicitly selected result links use random tokens and reveal only the game, result, day, and display name. Archived/deleted results are excluded even from existing shares. No user emails, IP addresses, private profile fields or credentials are exposed through sharing. Public links can be forwarded by recipients. All results are self-reported.
 
-## Local development
-```sh
-npm install
-npm run dev
-npm run build
-```
-
-## Security
-This is a **public** repository. Never commit passwords, OAuth client secrets, Supabase secret/service-role keys, private player records, or IP logs. Local environment files are gitignored. Any future browser-side Supabase publishable key is public by design and must be backed by strict Row Level Security. Administrative operations must enforce permissions server-side. Player profiles and scores will be private by default, with explicit sharing choices. Validate RLS, authentication redirects, account isolation, and audit retention before enabling user data.
-
-## Roadmap
-1. Dedicated Supabase project and Google OAuth.
-2. Secure user profile and game-preference tables with RLS.
-3. Opt-in friend connections, share codes, and score visibility.
-4. Game request queue with admin review.
-5. Owner-only audit dashboard with bounded retention and access controls.
-
-External games open on their original websites; scores are not automatically imported.
+## Development
+`npm install` then `npm run dev`. Without Supabase configuration, signed-in features are unavailable and the first guest result remains local.
