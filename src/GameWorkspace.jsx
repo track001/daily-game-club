@@ -37,7 +37,7 @@ export default function GameWorkspace({game,initialScore='',initialMode='play',i
     {error&&<p role="alert" className="validation-status failed">{error}</p>}
     {!parsed&&score.trim()&&<label className="manual-check"><input type="checkbox" checked={manual} onChange={e=>setManual(e.target.checked)}/> Save as unvalidated self-reported score</label>}
     <p className="muted">Screenshot recognition runs on your device. Only the confirmed result is saved, not your image.</p>
-    {canShare&&<label className="manual-check"><input type="checkbox" checked={showScore} onChange={e=>setShowScore(e.target.checked)}/> Display this score in Club Results</label>}{canShare&&<small className="muted">Unchecked keeps it private. Displayed scores are visible to signed-in club members.</small>}<button className="primary" disabled={busy||saving||(!parsed&&!manual)||!score.trim()}>{saving?'Saving…':'Save Result'}</button>
+    {canShare&&<label className="manual-check"><input type="checkbox" checked={showScore} onChange={e=>setShowScore(e.target.checked)}/> Display this score in Club Results</label>}{canShare&&<small className="muted">Displayed scores are visible to signed-in club members. Unchecked hides the score from Club Results; revoke any separate share links in My Results.</small>}<button className="primary" disabled={busy||saving||(!parsed&&!manual)||!score.trim()}>{saving?'Saving…':'Save Result'}</button>
    </form>
   </div>
  </section></div>
