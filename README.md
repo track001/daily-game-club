@@ -1,6 +1,6 @@
 # Daily Game Club
 
-A mobile-first daily puzzle shelf. Embedded publisher pages are available where their headers permit framing; other games lead to their official websites. Scores are manually entered or pasted, not scraped or automatically verified. A guest can retain one pending result through OAuth before playing additional games.
+A mobile-first daily puzzle shelf. Embedded publisher pages are available where their headers permit framing; other games lead to their official websites. Scores are manually entered, pasted, or recognized from screenshots; they are not scraped or independently verified. A guest can retain one pending result through OAuth before playing additional games.
 
 ## Deploy and configure
 
@@ -12,3 +12,11 @@ Results, requests, and profiles are owner-only by default. Opt-in result display
 
 ## Development
 `npm install` then `npm run dev`. Without Supabase configuration, signed-in features are unavailable and the first guest result remains local.
+
+## Game player and score evidence
+Games whose publishers allow framing open in the Play Game pane, with a separate Record Score pane. Blocked games navigate the current browser tab; browser Back restores the score-entry pane and unsaved draft. This is not a framing bypass. Publishers may change their restrictions at any time.
+
+Paste share text or choose a screenshot (including a phone photo library). Tesseract runs locally using bundled worker, WASM and English language data; screenshots are not uploaded. Game-specific format recognition produces a standardized score, or fails visibly. Players can explicitly save unvalidated self-reported scores. Format recognition is not proof of authenticity or of the play date. Only confirmed score text and date are stored.
+
+## Developer console
+Apply `supabase/game-club-support.sql` once after the base schema. Grant the developer role only by inserting the verified account's UUID into `dgc_private.admins` using the database administrator. Do not provision administrators from browser metadata. Requests and replies remain private to their owner and the authorized developer. Compose Email opens the operator's mail app; email is not sent automatically. Security & Audit reports Game Club session observations and successful Game Club table changes, not all provider authentication failures or newspaper activity.
