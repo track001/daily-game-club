@@ -21,6 +21,16 @@ export const games = [
 ];
 export const defaults=['cruxle','queens','wordle','travle','krillion','pinpoint','crossclimb','tango','zip'];
 
-const linkedin={name:'LinkedIn Games',url:'https://www.linkedin.com/games/',logo:'https://upload.wikimedia.org/wikipedia/commons/8/81/LinkedIn_icon.svg'};
-const nyt={name:'NYT Games',url:'https://www.nytimes.com/games/',logo:'https://upload.wikimedia.org/wikipedia/commons/f/f1/The_New_York_Times_Games.svg',wide:true};
-export const sourceFor=game=>game.url.includes('linkedin.com/games/')?linkedin:game.url.includes('nytimes.com/')?nyt:{name:game.name,url:game.url,logo:game.icon};
+// Publisher attribution is separate from the individual game artwork.
+const linkedin={name:'LinkedIn Games',url:'https://www.linkedin.com/games/',logo:import.meta.env.BASE_URL+'sources/linkedin.svg',abbreviation:'LI'};
+const nyt={name:'NYT Games',url:'https://www.nytimes.com/games/',logo:import.meta.env.BASE_URL+'sources/nyt.svg',abbreviation:'NYT'};
+const teuteuf={name:'Teuteuf Games',url:'https://teuteuf.fr/about/',creator:'Oisín Carroll'};
+export const sourceFor=game=>{
+ if(game.url.includes('linkedin.com/games/'))return linkedin;
+ if(game.url.includes('nytimes.com/'))return nyt;
+ if(game.id==='travle')return teuteuf;
+ if(game.id==='worldle')return {...teuteuf,creator:undefined};
+ if(game.id==='krillion')return {name:'Independent · kp',url:'https://krillion.io/faq',creator:'kp'};
+ // Use the game's actual domain instead of inventing a publisher for independent/fan games.
+ return {name:new URL(game.url).hostname.replace(/^www\./,''),url:game.url};
+};
