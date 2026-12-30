@@ -45,3 +45,14 @@ test('local queue deduplicates, enriches, preserves review, dismisses and expire
  const full={...item,raw:item.raw+'\nNo mistakes'};assert.ok(await q.store(full));await q.reviewed(full);assert.equal((await q.list())[0].reviewed,true);await q.dismiss(full);assert.equal((await q.list())[0].dismissed,true);assert.doesNotMatch((await q.list())[0].raw,/0:14/);assert.equal(await q.store(full),false);
  data['dgc-capture:old']={...item,capturedAt:Date.now()-8*86400000};assert.equal((await q.list()).length,1)
 });
+test('content observer captures when the terminal panel appears and club restores queued draft',async()=>{
+ const now=new Date(), today=core.dateFor(now),number=core.expected('queens',today);
+ let visible='Queens #'+number+'\nTimer 0:14', scheduled, mutation, captured=null, docked=null, clubDock=null;
+ const document={visibilityState:'visible',documentElement:{},body:{},querySelectorAll:()=>[{getClientRects:()=>[{}],innerText:visible}],addEventListener(){}};
+ const fake=vm.createContext({URL,Intl,Date,document,location:{href:'https://www.linkedin.com/games/queens/'},window:{addEventListener(){}},MutationObserver:class{constructor(fn){mutation=fn}observe(){}disconnect(){}},setTimeout:fn=>{scheduled=fn;return 1},clearTimeout(){},setInterval(){return 1},clearInterval(){},DGCQueue:{store:async item=>{captured=item;return true}},DGCDock:{render:items=>{docked=items[0]}}});
+ vm.runInContext(coreSource,fake);vm.runInContext(readFileSync(new URL('../extension/capture.js',import.meta.url),'utf8'),fake);
+ await scheduled();assert.equal(captured,null);
+ visible='Queens #'+number+'\nSolved in 0:14\nNo mistakes';mutation();await scheduled();assert.ok(captured);assert.equal(docked.raw,captured.raw);
+ const club=vm.createContext({document,window:{addEventListener(){}},DGCQueue:{list:async()=>[captured],listen(){}},DGCDock:{render:items=>{clubDock=items[0]}}});
+ vm.runInContext(readFileSync(new URL('../extension/club.js',import.meta.url),'utf8'),club);await new Promise(resolve=>setImmediate(resolve));assert.equal(clubDock.raw,captured.raw);
+});
