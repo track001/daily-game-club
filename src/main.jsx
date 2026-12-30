@@ -51,4 +51,22 @@ function App(){
  {request&&<div className="modal-backdrop" onClick={()=>setRequest(false)}><section className="modal" role="dialog" aria-modal="true" aria-label="Request a game" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setRequest(false)} aria-label="Close">×</button><h2>Request a Game</h2><form onSubmit={async e=>{e.preventDefault();if(!user){tell('Sign in to submit your suggestion.');setRequest(false);return}const{error}=await supabase.from('dgc_requests').insert({user_id:user.id,name:requestName,url:requestLink,details:requestWhy});if(error)tell(error.message);else{tell('Game request submitted.');setRequest(false);setRequestName('');setRequestLink('');setRequestWhy('')}}}><label>Game name<input required maxLength={100} value={requestName} onChange={e=>setRequestName(e.target.value)}/></label><label>Official game URL<input required type="url" maxLength={500} value={requestLink} onChange={e=>setRequestLink(e.target.value)}/></label><label>Game type and any requirements<textarea required maxLength={1000} value={requestWhy} onChange={e=>setRequestWhy(e.target.value)}/></label><button className="primary">{user?'Submit Request':'Sign-in Required'}</button></form></section></div>}
  </div>
 }
-createRoot(document.getElementById('root')).render(<App/>);
+// Keep dialogs inside the visible viewport when mobile keyboards open.
+function useDialogViewport(){
+ useEffect(()=>{
+  const root=document.documentElement, vv=window.visualViewport;
+  let locked=false, savedY=0, frame=0;
+  const sync=()=>{
+   const modal=document.querySelector('.modal-backdrop');
+   if(modal&&!locked){savedY=window.scrollY;document.body.style.top=-savedY+'px';root.classList.add('dialog-open');locked=true;}
+   if(!modal&&locked){root.classList.remove('dialog-open');document.body.style.top='';window.scrollTo(0,savedY);locked=false;}
+   if(modal){root.style.setProperty('--dialog-height',(vv?.height||window.innerHeight)+'px');root.style.setProperty('--dialog-top',(vv?.offsetTop||0)+'px');}
+  };
+  const resize=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{sync();const el=document.activeElement;if(el?.matches('.modal input,.modal textarea,.modal select')){const box=el.closest('.modal'), a=el.getBoundingClientRect(), b=box.getBoundingClientRect();if(a.bottom>b.bottom-16)box.scrollTop+=a.bottom-b.bottom+24;else if(a.top<b.top+16)box.scrollTop+=a.top-b.top-24;}})};
+  const observer=new MutationObserver(sync);observer.observe(document.getElementById('root'),{childList:true,subtree:true});
+  vv?.addEventListener('resize',resize);vv?.addEventListener('scroll',resize);window.addEventListener('resize',resize);document.addEventListener('focusin',resize);sync();
+  return()=>{observer.disconnect();cancelAnimationFrame(frame);vv?.removeEventListener('resize',resize);vv?.removeEventListener('scroll',resize);window.removeEventListener('resize',resize);document.removeEventListener('focusin',resize);if(locked){root.classList.remove('dialog-open');document.body.style.top='';window.scrollTo(0,savedY);}};
+ },[]);
+}
+function Root(){useDialogViewport();return <App/>}
+createRoot(document.getElementById('root')).render(<Root/>);
