@@ -3,7 +3,7 @@
 const PREFIX='#dgc-import=';
 export function readBrowserImport(hash){
  if(!hash?.startsWith(PREFIX))return null;
- try{if(hash.length>8000)throw new Error('too long');const parsed=JSON.parse(decodeURIComponent(hash.slice(PREFIX.length)));if(!['queens','zip','tango','crossclimb','pinpoint'].includes(parsed.game)||typeof parsed.raw!=='string'||parsed.raw.length>4000||!parsed.raw.trim())throw new Error('invalid');return {game:parsed.game,raw:parsed.raw}}catch{return {error:'The browser import could not be read. Open the game’s final results and try again.'}}
+ try{if(hash.length>8000)throw new Error('too long');const parsed=JSON.parse(decodeURIComponent(hash.slice(PREFIX.length)));if(!['queens','zip','tango','crossclimb','pinpoint'].includes(parsed.game)||typeof parsed.raw!=='string'||parsed.raw.length>4000||!parsed.raw.trim())throw new Error('invalid');const date=typeof parsed.date==='string'&&/^20\d{2}-\d{2}-\d{2}$/.test(parsed.date)&&Number.isFinite(Date.parse(parsed.date))&&new Date(parsed.date+'T00:00:00Z').toISOString().slice(0,10)===parsed.date?parsed.date:undefined;return {game:parsed.game,raw:parsed.raw,...(date?{date}:{})}}catch{return {error:'The browser import could not be read. Open the game’s final results and try again.'}}
 }
 // Runs only when the user invokes an Apple Shortcut from a permitted Safari page.
 // No network requests, cookies, profile fields or puzzle contents are included.
