@@ -262,7 +262,14 @@ footer{
 .external-game .browser-steps{margin:14px 0;padding:12px 12px 12px 32px;background:#1c2037;border:1px solid #444768;border-radius:10px;color:#d1d5eb}
 .external-game .browser-steps li{padding-left:3px;margin:3px 0}
 .external-actions{display:flex;flex-wrap:wrap;gap:9px;margin:15px 0 12px}
-.external-actions button{margin:0;flex:1 1 180px;min-height:46px}
+.external-actions button,.external-actions .game-launch-link{margin:0;flex:1 1 180px;min-height:46px}
+.game-launch-link{display:flex;align-items:center;justify-content:center;gap:9px;padding:10px 16px;border-radius:9px;font:650 14px/1.3 Outfit,sans-serif;text-align:center;text-decoration:none;cursor:pointer;user-select:auto;-webkit-touch-callout:default}
+.game-launch-link span{font-size:17px;line-height:1}
+.browser-setup{padding:12px 14px;margin:13px 0;background:#1b2038;border:1px solid #444768;border-radius:11px;color:#d1d5eb;font-size:13px;line-height:1.45}
+.browser-setup summary{color:#d9c7ff;cursor:pointer;font-weight:650;min-height:30px;display:list-item;padding:4px 0}
+.browser-setup p{font-size:13px!important;line-height:1.5;margin:9px 0!important;color:#c6c9e2}
+.browser-setup button{min-height:44px;width:100%;margin:6px 0}
+.browser-setup .browser-steps{margin:8px 0;padding-top:8px;padding-bottom:8px}
 .official-link-label{font-size:12px!important;color:#c1bfdc;margin:12px 0!important}
 .official-link{font-size:13px!important;min-height:42px;color:#d6cfff!important;user-select:all;-webkit-user-select:all}
 .link-status{color:#baefd7;background:#1e3b39;border:1px solid #48776b;padding:10px 12px;border-radius:10px;font-size:13px;margin:8px 0!important}
@@ -293,6 +300,6 @@ footer{
   .external-heading h3{font-size:19px}
   .external-heading p,.external-game .browser-steps{font-size:13px}
   .external-actions{flex-direction:column;gap:8px}
-  .external-actions button{flex:none;width:100%;min-height:46px}
+  .external-actions button,.external-actions .game-launch-link{flex:none;width:100%;min-height:46px}
 }
 @media(prefers-reduced-motion:reduce){.game-card:hover,.game-card:focus-within{transform:none}}
