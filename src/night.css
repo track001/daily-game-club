@@ -303,3 +303,23 @@ footer{
   .external-actions button,.external-actions .game-launch-link{flex:none;width:100%;min-height:46px}
 }
 @media(prefers-reduced-motion:reduce){.game-card:hover,.game-card:focus-within{transform:none}}
+/* Score evidence and short, revisitable help tours. */
+.score-instructions{padding:13px 15px;background:#272946;border:1px solid #56517d;border-radius:12px;color:#e0daf4}
+.score-instructions p{margin:5px 0 0;color:#c8c9e4;font-size:13px;line-height:1.5}
+.expected-puzzle{display:block;color:#d8bbff;font-size:13px;margin-top:-5px}
+.evidence-badge{display:inline-block;background:#324b4c;border:1px solid #5b8b80;padding:4px 8px;border-radius:7px;font-size:12px!important;color:#b9efd8}
+.browser-help-link{width:100%;min-height:44px;margin:8px 0!important}.link-copy-fallback{width:100%;min-height:44px}
+.help-overlay{z-index:1050}
+.help-tour h2{margin-top:4px}.help-tour h3{color:#f5eaff;margin:12px 0 6px}.help-tour p{line-height:1.5}
+.help-options{display:grid;gap:10px;margin:16px 0}
+.help-choice{display:flex;align-items:center;text-align:left;gap:12px;padding:12px;border:1px solid #4c4a70;border-radius:13px;background:#282b46;color:#e9e0fa;min-height:65px}
+.help-choice>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:5px}.help-choice small{font-size:12px;color:#b7c0dc}
+.help-graphic{display:grid;place-items:center;width:43px;height:43px;border-radius:12px;color:#23213b;font-size:24px;font-weight:700;flex-shrink:0}
+.guide-request{background:#f3ce8d!important;color:#493019!important;border-color:#ffe6ac!important}
+.guide-back{padding:3px 0!important;min-height:35px;color:#c9b9f2!important;background:none!important}
+.tour-time{color:#dbc9ff;font-size:13px}.tour-dots{display:flex;gap:6px;margin:12px 0}.tour-dots span{flex:1;height:5px;border-radius:6px;background:#424565}.tour-dots .active{background:#d2b6ff}
+.tour-phone{background:linear-gradient(150deg,#332952,#1c3849);border:2px solid #6d6286;border-radius:24px;padding:18px;max-width:290px;margin:14px auto;min-height:185px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;box-shadow:0 8px 25px #0004;width:100%}
+.tour-phone-top{font-size:13px;font-weight:700;color:#d1b9f6}.tour-note{background:#343951;border:1px solid #565879;border-radius:10px;padding:12px;width:100%;font-size:13px;color:#e7e2f4;overflow-wrap:anywhere}.tour-note code{display:block;color:#baddf7;font-size:10px;margin-top:7px}
+.tour-pill{padding:7px 18px;background:#cab4fa;color:#292044;font-size:12px;font-weight:700;border-radius:8px}
+.tour-menu{background:#25283f;padding:3px;border:1px solid #66618b;border-radius:10px;width:100%;display:grid;gap:3px}.tour-menu span{font-size:12px;padding:7px 9px}.tour-menu .chosen{background:#a7dfc5;color:#133d33;font-weight:700;border-radius:7px}
+.tour-icon-grid{background:#242941;border:1px solid #766a99;border-radius:14px;padding:10px;display:grid;grid-template-columns:repeat(2,24px);gap:4px}.tour-icon-grid span{display:grid;place-items:center;background:#d5b4f7;color:#342246;border-radius:5px;font-weight:700}.tour-icon-grid span:nth-child(2){background:#ffcf84}.tour-icon-grid span:nth-child(3){background:#ace5cf}.tour-icon-grid span:nth-child(4){background:#a7d6f4}.tour-return{font-size:11px;color:#d5cbe8}.tour-score-preview{display:grid;gap:9px;padding:18px;background:linear-gradient(130deg,#514071,#312f52);border:1px solid #a38bc0;border-radius:14px;text-align:center}.tour-win{font-size:23px;font-weight:700;color:#ffe2ae}.tour-score-preview small{font-size:11px;color:#cabddc}.guide-list li{margin:12px 0;line-height:1.5}.help-tour a.outline{display:inline-flex;padding:10px 13px;border-radius:10px}
