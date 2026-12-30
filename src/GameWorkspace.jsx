@@ -1,0 +1,43 @@
+import React,{useState,useEffect,useRef} from 'react';
+import {recognizeResult} from './result-format';
+const RETURN_KEY='dgc-game-return-v1';
+export function readGameReturn(){try{return JSON.parse(sessionStorage.getItem(RETURN_KEY))}catch{return null}}
+export function clearGameReturn(){try{sessionStorage.removeItem(RETURN_KEY)}catch{}}
+export default function GameWorkspace({game,initialScore='',initialMode='play',initialDate,today,onClose,onSave,heading}){
+ const [mode,setMode]=useState(initialMode),[score,setScore]=useState(initialScore),[date,setDate]=useState(initialDate||today),[status,setStatus]=useState(null),[parsed,setParsed]=useState(null),[busy,setBusy]=useState(false),[progress,setProgress]=useState(null),[error,setError]=useState(''),[manual,setManual]=useState(false),[saving,setSaving]=useState(false);
+ const abort=useRef(null),box=useRef(null),input=useRef(null),mounted=useRef(true);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;abort.current?.abort()}},[]);
+ function changeMode(next){setMode(next);box.current?.scrollTo(0,0)}
+ useEffect(()=>{const resume=()=>{const r=readGameReturn();if(r?.id===game.id){clearGameReturn();setScore(r.score||'');setDate(r.date||today);changeMode('record')}};window.addEventListener('pageshow',resume);return()=>window.removeEventListener('pageshow',resume)},[game.id,today]);
+ function launch(){try{sessionStorage.setItem(RETURN_KEY,JSON.stringify({id:game.id,score,date,at:Date.now()}))}catch{};location.assign(game.url)}
+ function check(raw,confidence){const match=recognizeResult(game.id,raw);setParsed(confidence!=null&&confidence<55?null:match);setStatus(match&&(confidence==null||confidence>=55)?'matched':'failed');setManual(false)}
+ function update(raw){setScore(raw.slice(0,2000));setParsed(null);setStatus(null);setManual(false);setError('')}
+ async function scan(file){
+  if(busy||!file)return;const controller=new AbortController();abort.current=controller;setBusy(true);setProgress(null);setStatus(null);setParsed(null);setManual(false);setError('');
+  try{const {readScreenshot}=await import('./ocr');const r=await readScreenshot(file,setProgress,controller.signal);if(!mounted.current||controller.signal.aborted)return;const raw=r.text.trim().slice(0,2000);setScore(raw);check(raw,r.confidence)}
+  catch(e){if(mounted.current&&!controller.signal.aborted){setError(e.message||'Unable to read screenshot.');setStatus('failed')}}
+  finally{if(mounted.current){setBusy(false);setProgress(null)}}
+ }
+ async function paste(){try{const raw=await navigator.clipboard.readText();update(raw);check(raw)}catch{input.current?.focus();setError('Use your device’s Paste command inside the text field.')} }
+ async function submit(e){e.preventDefault();if(!score.trim()||(!parsed&&!manual)||busy||saving)return;setSaving(true);setError('');try{const value=parsed?parsed.text:'Self-reported (unvalidated)\n'+score.replace(/^Self-reported \(unvalidated\)\n/,'').slice(0,1950);const err=await onSave(value,date);if(err)setError(err)}catch(e){setError(e.message||'Could not save result. Try again.')}finally{if(mounted.current)setSaving(false)}}
+ return <div className="modal-backdrop" onClick={()=>{if(!saving)onClose()}}><section ref={box} className="modal game-modal game-workspace" role="dialog" aria-modal="true" aria-label={game.name} onClick={e=>e.stopPropagation()}>
+  <div className="workspace-top"><button className="close" onClick={onClose} disabled={saving} aria-label="Close game">×</button>{heading}<nav className="workspace-tabs" aria-label="Game workspace"><button className={mode==='play'?'current':''} onClick={()=>changeMode('play')}>Play Game</button><button className={mode==='record'?'current':''} onClick={()=>changeMode('record')}>Record Score</button></nav></div>
+  <div hidden={mode!=='play'} className="play-pane">
+   {game.embed?<><iframe title={game.name} src={game.url} allow="clipboard-write" referrerPolicy="strict-origin-when-cross-origin"/><div className="workspace-actions"><button className="primary" onClick={()=>changeMode('record')}>Record Score</button><button className="outline" onClick={launch}>Game Not Loading?</button></div></>:<div className="embed-note"><p>This publisher's game cannot currently be embedded. Play in this same browser tab, then press Back to return directly to this score panel.</p><button className="primary" onClick={launch}>Play {game.name} in This Tab</button><button className="outline" onClick={()=>changeMode('record')}>Already Played?</button></div>}
+  </div>
+  <div hidden={mode!=='record'} className="record-pane">
+   <form onSubmit={submit}>
+    <label>Game date<input type="date" max={today} required value={date} onChange={e=>setDate(e.target.value)}/></label>
+    <div className="workspace-actions"><button className="outline" type="button" onClick={paste} disabled={busy}>Paste Score</button><label className="upload-score outline">Choose Screenshot<input type="file" accept="image/*" disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value='';scan(f)}}/></label></div>
+    <label>Share text or score<textarea ref={input} required maxLength={2000} disabled={busy} placeholder="Paste a game result, or paste an image from Windows Snipping Tool." value={score} onChange={e=>update(e.target.value)} onPaste={e=>{const file=[...e.clipboardData.items].find(i=>i.kind==='file'&&i.type.startsWith('image/'))?.getAsFile();if(file){e.preventDefault();scan(file)}}}/></label>
+    {busy?<p role="status" className="validation-status">Reading screenshot on your device… {progress!=null?progress+'%':''}</p>:<button type="button" className="outline" disabled={!score.trim()} onClick={()=>check(score)}>Validate Score</button>}
+    {status==='matched'&&<div role="status" className="validation-status matched"><strong>Result format recognized</strong><pre>{game.name} · {parsed?.text}</pre><small>Review the score and date before saving. This does not prove the score is genuine.</small></div>}
+    {status==='failed'&&<div role="status" className="validation-status failed"><strong>Failed to validate</strong><p>Try a clearer screenshot with the game name and score, or paste the publisher's share text. You can still save an unvalidated self-reported result.</p></div>}
+    {error&&<p role="alert" className="validation-status failed">{error}</p>}
+    {!parsed&&score.trim()&&<label className="manual-check"><input type="checkbox" checked={manual} onChange={e=>setManual(e.target.checked)}/> Save as unvalidated self-reported score</label>}
+    <p className="muted">Screenshot recognition runs on your device. Only the confirmed result is saved, not your image.</p>
+    <button className="primary" disabled={busy||saving||(!parsed&&!manual)||!score.trim()}>{saving?'Saving…':'Save Result'}</button>
+   </form>
+  </div>
+ </section></div>
+}
