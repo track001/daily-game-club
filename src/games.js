@@ -24,7 +24,7 @@ export const games = [
  {id:'framed',name:'Framed',url:'https://framed.wtf/',type:'Movies',tags:['Movies','Trivia','Visual'],minutes:[2,5],description:'Identify the film in six guesses or fewer from stills revealed one at a time.',icon:'https://framed.wtf/icons/apple-touch-icon.png',symbol:'🎬',color:'#f4c38b'},
  {id:'poople',name:'Poople',url:'https://poople.io/',type:'Words',tags:['Words','Word Ladder','Logic'],minutes:[2,6],description:'Change one letter at a time to reach POOP from the daily starting word in as few moves as possible.',icon:'https://poople.io/PoopleStroke.png',symbol:'💩',color:'#c4dba1'},
 ];
-export const defaults=['cruxle','queens','wordle','travle','krillion','pinpoint','crossclimb','tango','zip'];
+
 
 // Publisher attribution is separate from the individual game artwork.
 const linkedin={name:'LinkedIn Games',url:'https://www.linkedin.com/games/',logo:import.meta.env.BASE_URL+'sources/linkedin.svg',abbreviation:'LI'};

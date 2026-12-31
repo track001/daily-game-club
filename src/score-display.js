@@ -19,3 +19,9 @@ export function comparisonRows(rows,players){
  const gameIds=[...new Set(rows.filter(r=>players.includes(r.user_id)).map(r=>r.game_id))];
  return gameIds.map(game_id=>({game_id,cells:players.map(user_id=>rows.find(r=>r.game_id===game_id&&r.user_id===user_id)||null)}));
 }
+
+export function missingScoreLabel(isOwn,day,puzzleDay){
+ if(puzzleDay&&day>puzzleDay)return 'Upcoming puzzle';
+ if(isOwn)return day===puzzleDay?'Not recorded yet':'No result recorded';
+ return day===puzzleDay?'No shared result yet':'No shared result';
+}

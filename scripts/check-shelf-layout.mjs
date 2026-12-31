@@ -71,12 +71,13 @@ try{
  const uid='00000000-0000-4000-8000-000000000001';
  const mock=({ids,uid})=>{
   if(location.hostname!=='127.0.0.1')return;
-  try{localStorage.removeItem('dgc-pending-v3');if(!new URLSearchParams(location.search).has('share'))sessionStorage.removeItem('dgc-qa');localStorage.setItem('dgc-shelf-v3',JSON.stringify(ids));}catch{}
+  const inviteQA=new URLSearchParams(location.search).get('qa-invite');const inviteToken='00000000-0000-4000-9100-000000000099';
+  try{localStorage.removeItem('dgc-pending-v3');if(!new URLSearchParams(location.search).has('share'))sessionStorage.removeItem('dgc-qa');localStorage.setItem('dgc-shelf-v3',JSON.stringify(ids));if(inviteQA==='new'){localStorage.removeItem('dgc-shelf-v4:'+uid);sessionStorage.setItem('dgc-awaiting-invite',inviteToken);sessionStorage.setItem('dgc-accepting-invite',inviteToken)}else{sessionStorage.removeItem('dgc-awaiting-invite');sessionStorage.removeItem('dgc-accepting-invite')}}catch{}
   const encode=x=>btoa(JSON.stringify(x)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
   const user={id:uid,aud:'authenticated',role:'authenticated',email:'qa@example.invalid',app_metadata:{provider:'google'},user_metadata:{name:'Mobile QA'},created_at:'2026-12-30T00:00:00Z'};
   const jwt=encode({alg:'HS256',typ:'JWT'})+'.'+encode({sub:uid,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})+'.fake';
   if(new URLSearchParams(location.search).has('share'))localStorage.removeItem('dgc-auth-v2');else localStorage.setItem('dgc-auth-v2',JSON.stringify({access_token:jwt,refresh_token:'test-only',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user}));
-  const initial=()=>({rows:[],profile:{user_id:uid,display_name:'Mobile QA',first_name:'',last_name:'',avatar:'',username_changed_at:new Date(Date.now()-18*86400000-60000).toISOString(),username_history:[],time_zone:null},links:[]});
+  const initial=()=>({rows:[],profile:inviteQA==='new'?null:{user_id:uid,display_name:'Mobile QA',first_name:'',last_name:'',avatar:'',username_changed_at:new Date(Date.now()-18*86400000-60000).toISOString(),username_history:[],time_zone:null},links:[]});
   function get(){try{return JSON.parse(sessionStorage.getItem('dgc-qa'))||initial()}catch{return initial()}}
   function save(state){sessionStorage.setItem('dgc-qa',JSON.stringify(state))}
   const realFetch=window.fetch;
@@ -87,10 +88,10 @@ try{
    const body=init?.body?JSON.parse(init.body):null;
    const json=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'content-type':'application/json'}});
    const empty=()=>new Response(null,{status:204});
-   if(url.pathname.endsWith('/dgc_shelves'))return method==='GET'?json({game_ids:ids}):empty();
+   if(url.pathname.endsWith('/dgc_shelves')){if(method==='GET')return json(inviteQA==='new'?(state.game_ids?{game_ids:state.game_ids}:null):{game_ids:ids});state.game_ids=body.game_ids;save(state);return empty()}
    if(url.pathname.endsWith('/dgc_profiles')){
     if(method==='GET')return json(state.profile);
-    state.profile={...state.profile,...body};save(state);return json(state.profile);
+    state.profile={...state.profile,...body};state.profileWrites=(state.profileWrites||0)+1;save(state);return json(state.profile);
    }
    if(url.pathname.endsWith('/dgc_results')){
     if(method==='GET')return json(state.rows);
@@ -102,8 +103,10 @@ try{
    if(url.pathname.endsWith('/dgc_create_share')){const token='qa-share-token';state.links.push({token,created_at:new Date().toISOString(),ids:body.p_ids});save(state);return json(token);}
    if(url.pathname.endsWith('/dgc_read_share'))return json(state.rows.filter(row=>state.links.some(link=>link.token===body.p_token&&link.ids.includes(row.id))).map(row=>({...row,display_name:state.profile.display_name})));
    if(url.pathname.endsWith('/dgc_daily_results_with_aliases'))return json(state.rows.filter(x=>x.visibility==='profile'));
-   if(url.pathname.endsWith('/dgc_social_state')){const friends=state.friends||[{id:'friend-qa',name:'Puzzle Pal',status:'accepted'},{id:'decline-qa',name:'Decline QA',status:'incoming'},{id:'accept-qa',name:'Accept QA',status:'incoming'}];return json({code:'00000000-0000-4000-9100-000000000001',short_code:'ABCDEF123456',friend_count:friends.filter(p=>p.status==='accepted').length,discoverable:false,friends,people:[],shared:state.direct||[],blocked:[]});}
-   if(url.pathname.endsWith('/dgc_friend_action')){const friends=state.friends||[{id:'friend-qa',name:'Puzzle Pal',status:'accepted'},{id:'decline-qa',name:'Decline QA',status:'incoming'},{id:'accept-qa',name:'Accept QA',status:'incoming'}];state.friends=body.p_action==='accept'?friends.map(p=>p.id===body.p_target?{...p,status:'accepted'}:p):friends.filter(p=>p.id!==body.p_target);save(state);return json(null);}
+   if(url.pathname.endsWith('/dgc_social_state')){const friends=state.friends||(inviteQA?[]:[{id:'friend-qa',name:'Puzzle Pal',status:'accepted'},{id:'decline-qa',name:'Decline QA',status:'incoming'},{id:'accept-qa',name:'Accept QA',status:'incoming'}]);return json({code:'00000000-0000-4000-9100-000000000001',short_code:'ABCDEF123456',friend_count:friends.filter(p=>p.status==='accepted').length,discoverable:false,friends,people:[],shared:state.direct||[],blocked:[]});}
+   if(url.pathname.endsWith('/dgc_friend_action')){const friends=state.friends||(inviteQA?[]:[{id:'friend-qa',name:'Puzzle Pal',status:'accepted'},{id:'decline-qa',name:'Decline QA',status:'incoming'},{id:'accept-qa',name:'Accept QA',status:'incoming'}]);state.friends=body.p_action==='accept'?friends.map(p=>p.id===body.p_target?{...p,status:'accepted'}:p):friends.filter(p=>p.id!==body.p_target);save(state);return json(null);}
+   if(url.pathname.endsWith('/dgc_accept_invite')){if(!state.profile?.display_name)return json({message:'Set up your profile first'},400);state.inviteAccepts=(state.inviteAccepts||0)+1;state.friends=[{id:'inviter-qa',name:'Invite QA',status:'accepted'}];save(state);return json({id:'inviter-qa',name:'Invite QA',status:'accepted'})}
+   if(url.pathname.endsWith('/dgc_player_profile')&&body.p_code===inviteToken)return json({id:'inviter-qa',name:'Invite QA',status:state.friends?.some(f=>f.id==='inviter-qa')?'accepted':'none',games:['wordle','zip','cruxle'],friend_count:0,mutuals:[],friends:null});
    if(url.pathname.endsWith('/dgc_player_profile'))return json({id:body.p_target||'friend-qa',name:body.p_target===uid?'Mobile QA':'Puzzle Pal',status:body.p_target===uid?'self':'accepted',games:['wordle','framed'],friend_count:2,mutuals:[{id:'other-qa',name:'Shared Pal'}],friends:[{id:uid,name:'Mobile QA'}]});
    if(url.pathname.endsWith('/dgc_share_with_friend')){state.direct=body.p_ids.map(id=>({recipient:body.p_recipient,name:'Puzzle Pal',result_id:id,game_id:'wordle',played_on:'2026-12-30'}));save(state);return json(body.p_ids.length);}
    if(url.pathname.endsWith('/dgc_social_results')) {
@@ -204,12 +207,40 @@ try{
  await clickText('My Profile');await waitFor('!!document.querySelector(".player-preview .player-counts")','player profile');
  assert.match(await evaluate('document.querySelector(".player-preview").innerText'),/On the daily shelf/);
  assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+2'));
+ assert.ok(await evaluate('Array.from(document.querySelectorAll(".game-pills span")).every(x=>["Wordle","Framed"].includes(x.textContent.trim()))'));
  console.log('PASS friend requests: decline, accept, updated count, QR, short code, direct share and profile');
+ await evaluate('(()=>{const s=JSON.parse(sessionStorage.getItem("dgc-qa"));s.friends.push({id:"third-qa",name:"Third QA",status:"accepted"},{id:"fourth-qa",name:"Fourth QA",status:"accepted"});sessionStorage.setItem("dgc-qa",JSON.stringify(s));window.dispatchEvent(new Event("focus"));return true})()');
+ await clickText('Compare with friends');
+ await waitFor('document.querySelectorAll(".compare-choice input").length===4','four friend options');
+ await evaluate('(()=>{const x=[...document.querySelectorAll(".compare-choice input")].filter(x=>!x.checked);x[0].click();x[1].click();return true})()');
+ await waitFor('document.querySelectorAll(".compare-choice input:checked").length===3 && document.querySelectorAll(".comparison-pair .comparison-cell").length>=4','three comparison friends');
+ assert.equal(await evaluate('document.querySelectorAll(".compare-choice input:disabled").length'),1);
+ assert.equal(await evaluate('document.querySelector(".comparison-pair").children.length'),4);
+ assert.ok(await evaluate('document.querySelector(".comparison-game-heading a.comparison-play").href.startsWith("https://") && document.documentElement.scrollWidth<=innerWidth+2'));
+ console.log('PASS multi-friend comparison: three-person selection limit, four cells, game link and mobile width');
 
  console.log('PASS mobile scores: visually structured result, evidence disclosure, two-column friend comparison, personal invite');
  const sharePage=base+'?share=qa-share-token';await send('Page.navigate',{url:sharePage});
  await waitFor('document.querySelectorAll(".share-view .result-card").length==='+count,'public shared result viewer');
  console.log('PASS authenticated mobile QA: 24 private results, selected share link and public viewer, synced timezone override (mock API, no production data).');
+ const inviteToken='00000000-0000-4000-9100-000000000099';
+ await send('Page.navigate',{url:base+'?qa-invite=existing&friend='+inviteToken});
+ await waitFor('Array.from(document.querySelectorAll("button")).some(b=>b.textContent.trim()==="Accept Invite")','signed-in personal invite');
+ await clickText('Accept Invite');
+ await waitFor('document.body.innerText.includes("You and Invite QA are now friends!") && document.querySelector(".friends-overview .friend-count-number")?.textContent==="1"','single-tap direct accept');
+ assert.equal(await evaluate('JSON.parse(sessionStorage.getItem("dgc-qa")).inviteAccepts'),1);
+ await send('Page.navigate',{url:base+'?qa-invite=new'});
+ await waitFor('!!document.querySelector(".setup-profile")','new account onboarding after consent');
+ await evaluate(`(()=>{const x=document.querySelector('.setup-profile input[required]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(x,'Fresh QA');x.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('.setup-profile input[type=checkbox]').click();return true})()`);
+ await clickText('Save & Accept Invite');
+ await waitFor('!document.querySelector(".modal") && document.body.innerText.includes("You and Invite QA are now friends!") && document.querySelector(".friends-overview .friend-count-number")?.textContent==="1"','one profile save and automatic invitation acceptance');
+ assert.equal(await evaluate('JSON.parse(sessionStorage.getItem("dgc-qa")).profileWrites'),1);
+ assert.equal(await evaluate('JSON.parse(sessionStorage.getItem("dgc-qa")).inviteAccepts'),1);
+ await clickText('Daily Shelf');
+ await waitFor('document.body.innerText.includes("0 saved games") && document.querySelectorAll(".game-grid > .game-card").length===0','new account empty shelf');
+ assert.deepEqual(await evaluate('JSON.parse(sessionStorage.getItem("dgc-qa")).game_ids'),[]);
+ console.log('PASS QR/link consent: signed-in direct accept, new profile saved only once, automatic post-sign-in acceptance, zero default favorites');
+ 
  // Independent, read-only live publisher reachability audit. Four fresh tabs at a time,
  // no credentials, puzzle submissions, anti-bot bypass, or extraction of puzzle answers.
  // The site's availability is external to Game Club; report limitations without failing deployment.

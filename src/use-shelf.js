@@ -1,13 +1,13 @@
 import {useEffect,useRef,useState} from 'react';
-import {games,defaults} from './games';
+import {games} from './games';
 import {supabase} from './backend';
 const guestKey='dgc-shelf-v3';
-const clean=ids=>Array.isArray(ids)?[...new Set(ids)].filter(id=>games.some(g=>g.id===id)):defaults.slice();
+const clean=ids=>Array.isArray(ids)?[...new Set(ids)].filter(id=>games.some(g=>g.id===id)):[];
 const read=(key,fallback)=>{try{const raw=localStorage.getItem(key);return raw===null?fallback:clean(JSON.parse(raw))}catch{return fallback}};
 const write=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
 export function useGameShelf(user,authReady,tell){
  const uid=user?.id||null,key=uid?'dgc-shelf-v4:'+uid:guestKey;
- const [state,setState]=useState(()=>({key:guestKey,ids:read(guestKey,defaults),ready:false}));
+ const [state,setState]=useState(()=>({key:guestKey,ids:read(guestKey,[]),ready:false}));
  const queue=useRef(Promise.resolve()), current=useRef(state);
  const apply=next=>{current.current=next;setState(next)};
  const save=(owner,ids)=>{queue.current=queue.current.catch(()=>{}).then(async()=>{
@@ -17,7 +17,7 @@ export function useGameShelf(user,authReady,tell){
  useEffect(()=>{
   if(!authReady)return;
   let stopped=false;
-  const local=read(key,read(guestKey,defaults));
+  const local=read(key,[]);
   apply({key,ids:local,ready:!uid});
   if(uid)(async()=>{
    try{
@@ -39,5 +39,5 @@ export function useGameShelf(user,authReady,tell){
   write(key,ids);apply({key,ids,ready:true});
   if(uid)save(uid,ids);
  }
- return [state.key===key?state.ids:read(key,defaults),change,authReady&&state.key===key&&state.ready];
+ return [state.key===key?state.ids:read(key,[]),change,authReady&&state.key===key&&state.ready];
 }
