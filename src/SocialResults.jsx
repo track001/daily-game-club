@@ -1,5 +1,6 @@
-import React,{useState,useEffect} from 'react';
+import React,{useState,useEffect,useRef} from 'react';
 import {supabase} from './backend';
+import {startForegroundSync} from './foreground-sync';
 import {games} from './games';
 import GameSource from './GameSource';
 import {scoreDisplay,comparisonRows,missingScoreLabel} from './score-display';
@@ -21,15 +22,18 @@ function ComparisonGame({gameId}){
   {g&&<a className="comparison-play" href={g.url} target="_blank" rel="noopener noreferrer">Play Game</a>}
  </header>
 }
-export default function SocialResults({user,profile,day,setDay,editProfile,initialFriend,onDismissInvite,onCount,initialView='club',onAcceptInvitation,acceptingInvite=false,gameDay}){
+export default function SocialResults({user,profile,day,setDay,editProfile,initialFriend,onDismissInvite,onSocial,initialView='club',onAcceptInvitation,acceptingInvite=false,gameDay}){
  const [view,setView]=useState(initialFriend?'friends':initialView),[social,setSocial]=useState(null),[rows,setRows]=useState([]),[query,setQuery]=useState(''),[code,setCode]=useState(''),[players,setPlayers]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[searching,setSearching]=useState(false),[preview,setPreview]=useState(null),[previewKey,setPreviewKey]=useState(null),[showAdd,setShowAdd]=useState(false);
- async function refresh(q=''){const{data,error}=await supabase.rpc('dgc_social_state',{p_query:q});if(error){setMessage(error.message);return}setSocial(data);onCount?.(data?.friend_count??(data?.friends||[]).filter(p=>p.status==='accepted').length)}
- useEffect(()=>{refresh();const sync=()=>{if(document.visibilityState==='visible')refresh()};window.addEventListener('focus',sync);document.addEventListener('visibilitychange',sync);const timer=setInterval(sync,30000);return()=>{clearInterval(timer);window.removeEventListener('focus',sync);document.removeEventListener('visibilitychange',sync)}},[user.id,profile.display_name,profile.show_games,profile.show_mutuals]);
+ const searchRef=useRef(''),refreshSeq=useRef(0);
+ async function refresh(q=searchRef.current,{quiet=false,live=()=>true}={}){const seq=++refreshSeq.current;const{data,error}=await supabase.rpc('dgc_social_state',{p_query:q});if(seq!==refreshSeq.current||!live())return;if(error){if(!quiet)setMessage(error.message);return}setSocial(data);onSocial?.(data)}
+ useEffect(()=>{const stop=startForegroundSync(live=>refresh(searchRef.current,{quiet:true,live}));return()=>{stop();refreshSeq.current++}},[user.id,profile.display_name,profile.show_games,profile.show_mutuals]);
  useEffect(()=>{setView(initialView)},[initialView]);
  useEffect(()=>{if(initialFriend)setView('friends')},[initialFriend]);
  async function loadPreview(key){if(!key)return;setPreviewKey(key);setPreview(null);setBusy(true);const {data,error}=key.short?await supabase.rpc('dgc_short_invite',{p_short:key.short,p_request:false}):await supabase.rpc('dgc_player_profile',{p_target:key.id||null,p_code:key.code||null});setBusy(false);if(error||!data){setMessage(error?.message||'This profile or invite is unavailable.');return}setPreview(data)}
  useEffect(()=>{if(initialFriend&&UUID.test(initialFriend)){loadPreview({code:initialFriend})}},[initialFriend,user.id]);
- useEffect(()=>{let live=true;setRows([]);if(view==='friends')return;supabase.rpc('dgc_social_results',{p_day:day,p_friends_only:view==='compare'}).then(({data,error})=>{if(live){if(error)setMessage(error.message);else setRows(data||[])}});return()=>{live=false}},[day,view,user.id,social]);
+ useEffect(()=>{setRows([]);if(view==='friends')return;return startForegroundSync(async live=>{const{data,error}=await supabase.rpc('dgc_social_results',{p_day:day,p_friends_only:view==='compare'});if(live()&&!error)setRows(data||[])})},[day,view,user.id]);
+ // Profile counts and friendship status also update while the preview stays open.
+ useEffect(()=>{if(!previewKey)return;return startForegroundSync(async live=>{const key=previewKey;const{data,error}=key.short?await supabase.rpc('dgc_short_invite',{p_short:key.short,p_request:false}):await supabase.rpc('dgc_player_profile',{p_target:key.id||null,p_code:key.code||null});if(live()&&!error){setPreview(data||null)}},{immediate:false})},[previewKey,user.id]);
  const accepted=(social?.friends||[]).filter(p=>p.status==='accepted');
  const selected=players===null?accepted.slice(0,1).map(p=>p.id):players.filter(id=>accepted.some(p=>p.id===id)).slice(0,3);
  const participants=[user.id,...selected],incoming=(social?.friends||[]).filter(p=>p.status==='incoming'),outgoing=(social?.friends||[]).filter(p=>p.status==='outgoing');
@@ -42,7 +46,7 @@ export default function SocialResults({user,profile,day,setDay,editProfile,initi
  await refresh(query);if(p_action==='request'||p_action==='accept'){if(previewKey)await loadPreview(previewKey);onDismissInvite?.();setCode('')}else if(preview?.id===p_target)dismiss();
  }catch(e){setMessage(e.message)}finally{setBusy(false)}}
  function compare(id){setPlayers([id]);setView('compare');dismiss()}
- async function lookup(e){e.preventDefault();setSearching(true);await refresh(query);setSearching(false)}
+ async function lookup(e){e.preventDefault();searchRef.current=query;setSearching(true);await refresh(query);setSearching(false)}
  async function revoke(s){const{error}=await supabase.rpc('dgc_share_with_friend',{p_recipient:s.recipient,p_ids:[s.result_id],p_revoke:true});if(error)setMessage(error.message);else{setMessage('Direct score share revoked.');refresh(query)}}
  const person=(p,button)=><div className="social-person" key={p.id}><button className="person-link" onClick={()=>loadPreview({id:p.id})}><span className="person-initial">{p.name?.[0]?.toUpperCase()||'?'}</span><strong>{p.name}</strong></button>{button}</div>;
  const inviteToken=previewKey?.code||previewKey?.short;

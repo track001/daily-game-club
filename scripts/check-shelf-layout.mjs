@@ -1,6 +1,8 @@
 // Development-only browser regression check. Uses a fresh local guest profile,
 // serves the production build locally, and blocks third-party network requests.
 import assert from 'node:assert/strict';
+import jsQR from 'jsqr';
+import pngjs from 'pngjs';
 import {spawn,spawnSync} from 'node:child_process';
 import {createServer} from 'node:http';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
@@ -113,7 +115,7 @@ try{
     const matches=state.rows.filter(r=>r.played_on===body.p_day);
     const own=matches.map(r=>({...r,display_name:'Mobile QA'}));
     const sample={id:'friend-wordle',user_id:'friend-qa',display_name:'Puzzle Pal',game_id:'wordle',played_on:body.p_day,result:'Wordle #2020\nSolved in 3/6 guesses\nPasted share text · Puzzle date not checked (not publisher verified)',visibility:'profile'};
-    return json(body.p_friends_only?[...own,sample]:[...own.filter(r=>r.visibility==='profile'),sample]);
+    const remote=state.remoteRows??[sample];return json(body.p_friends_only?[...own,...remote]:[...own.filter(r=>r.visibility==='profile'),...remote]);
    }
 
    if(url.pathname.endsWith('/auth/v1/user'))return json(user);
@@ -204,12 +206,18 @@ try{
  await clickText('Accept');await waitFor('document.querySelector(".friends-overview .friend-count-number").textContent==="2"','accept count');
  await clickText('+ Add Friends');await waitFor('!!document.querySelector(".invite-qr")','local QR');
  assert.match(await evaluate('document.querySelector(".invite-text-code strong").textContent'),/ABCD.*EF12.*3456/);
+ const qrPng=pngjs.PNG.sync.read(Buffer.from((await evaluate('document.querySelector(".invite-qr").src')).split(',')[1],'base64'));
+ const qrDecoded=jsQR(new Uint8ClampedArray(qrPng.data),qrPng.width,qrPng.height);
+ assert.equal(qrDecoded?.data,await evaluate('document.querySelector(\"input[aria-label=\\\"Your friend invite link\\\"]\").value'));
+ console.log('PASS rendered invitation QR image independently decodes to the exact invite URL');
+
  await clickText('My Profile');await waitFor('!!document.querySelector(".player-preview .player-counts")','player profile');
  assert.match(await evaluate('document.querySelector(".player-preview").innerText'),/On the daily shelf/);
  assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+2'));
  assert.ok(await evaluate('Array.from(document.querySelectorAll(".game-pills span")).every(x=>["Wordle","Framed"].includes(x.textContent.trim()))'));
  console.log('PASS friend requests: decline, accept, updated count, QR, short code, direct share and profile');
- await evaluate('(()=>{const s=JSON.parse(sessionStorage.getItem("dgc-qa"));s.friends.push({id:"third-qa",name:"Third QA",status:"accepted"},{id:"fourth-qa",name:"Fourth QA",status:"accepted"});sessionStorage.setItem("dgc-qa",JSON.stringify(s));window.dispatchEvent(new Event("focus"));return true})()');
+ await evaluate('(()=>{const s=JSON.parse(sessionStorage.getItem("dgc-qa"));s.friends.push({id:"third-qa",name:"Third QA",status:"accepted"},{id:"fourth-qa",name:"Fourth QA",status:"accepted"});sessionStorage.setItem("dgc-qa",JSON.stringify(s));return true})()');
+ await waitFor('document.querySelector(".friends-overview .friend-count-number")?.textContent==="4" && document.querySelector(".profile-count")?.textContent.includes("4 friends")','remote friend acceptance without refresh');
  await clickText('Compare with friends');
  await waitFor('document.querySelectorAll(".compare-choice input").length===4','four friend options');
  await evaluate('(()=>{const x=[...document.querySelectorAll(".compare-choice input")].filter(x=>!x.checked);x[0].click();x[1].click();return true})()');
@@ -218,6 +226,14 @@ try{
  assert.equal(await evaluate('document.querySelector(".comparison-pair").children.length'),4);
  assert.ok(await evaluate('document.querySelector(".comparison-game-heading a.comparison-play").href.startsWith("https://") && document.documentElement.scrollWidth<=innerWidth+2'));
  console.log('PASS multi-friend comparison: three-person selection limit, four cells, game link and mobile width');
+ // The remote API fixture is changed without navigation, focus, visibility events, or clicks.
+ // The active comparison must receive a new score and its revocation on the timer.
+ await evaluate(`(()=>{const s=JSON.parse(sessionStorage.getItem("dgc-qa"));s.remoteRows=[{id:"live-remote-score",user_id:"friend-qa",display_name:"Puzzle Pal",game_id:"wordle",played_on:document.querySelector('input[aria-label="Club result date"]').value,result:"Wordle #2020\\nSolved in 2/6 guesses\\nPasted share text",visibility:"friends"}];sessionStorage.setItem("dgc-qa",JSON.stringify(s));return true})()`);
+ await waitFor('Array.from(document.querySelectorAll(".comparison-cell")).some(x=>x.querySelector(".compare-name")?.textContent==="Puzzle Pal"&&x.querySelector(".score-stamp strong")?.textContent==="2/6")','friend score arrives automatically');
+ await evaluate('(()=>{const s=JSON.parse(sessionStorage.getItem("dgc-qa"));s.remoteRows=[];sessionStorage.setItem("dgc-qa",JSON.stringify(s));return true})()');
+ await waitFor('!Array.from(document.querySelectorAll(".comparison-cell")).some(x=>x.querySelector(".compare-name")?.textContent==="Puzzle Pal"&&x.querySelector(".score-stamp strong")?.textContent==="2/6")','revoked score disappears automatically');
+ console.log('PASS foreground polling: remote friendship updates both count locations; remote score appears and disappears without refresh');
+
 
  console.log('PASS mobile scores: visually structured result, evidence disclosure, two-column friend comparison, personal invite');
  const sharePage=base+'?share=qa-share-token';await send('Page.navigate',{url:sharePage});
@@ -239,6 +255,16 @@ try{
  await clickText('Daily Shelf');
  await waitFor('document.body.innerText.includes("0 saved games") && document.querySelectorAll(".game-grid > .game-card").length===0','new account empty shelf');
  assert.deepEqual(await evaluate('JSON.parse(sessionStorage.getItem("dgc-qa")).game_ids'),[]);
+ await evaluate('(()=>{const s=JSON.parse(sessionStorage.getItem("dgc-qa"));s.friends.push({id:"remote-qa",name:"Remote QA",status:"accepted"});sessionStorage.setItem("dgc-qa",JSON.stringify(s));return true})()');
+ await waitFor('document.querySelector(".profile-count")?.textContent.includes("2 friends")','header live update outside club');
+ console.log('PASS background account changes update the header while Daily Shelf stays open');
+ await clickText('My Results');
+ await waitFor('!!document.querySelector(\"input[aria-label=\\\"Result date\\\"]\")','personal result history');
+ await evaluate(`(()=>{const s=JSON.parse(sessionStorage.getItem("dgc-qa"));s.rows.push({id:"own-remote-score",user_id:"00000000-0000-4000-8000-000000000001",game_id:"wordle",played_on:document.querySelector('input[aria-label="Result date"]').value,result:"Wordle #2020\\nSolved in 1/6 guesses\\nPasted share text",visibility:"private",created_at:new Date().toISOString()});sessionStorage.setItem("dgc-qa",JSON.stringify(s));return true})()`);
+ await waitFor('Array.from(document.querySelectorAll(".result-card .score-stamp strong")).some(x=>x.textContent==="1/6")','personal score from remote session without refresh');
+ console.log('PASS personal score history updates when a different device saves a result');
+
+
  console.log('PASS QR/link consent: signed-in direct accept, new profile saved only once, automatic post-sign-in acceptance, zero default favorites');
  
  // Independent, read-only live publisher reachability audit. Four fresh tabs at a time,
