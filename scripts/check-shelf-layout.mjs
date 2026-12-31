@@ -132,12 +132,15 @@ try{
  await waitFor('document.querySelectorAll(".game-grid > .game-card").length === 24 && document.querySelector(".profile-button")','authenticated shelf');
  await evaluate('document.querySelector(".library-launch").click()');
  await waitFor('document.querySelectorAll(".library-tile").length===24','24 catalog tiles');
+ const libraryLinks=await evaluate('Array.from(document.querySelectorAll(".library-tile")).map(el=>({id:el.dataset.libraryGame,title:el.querySelector(".library-game-link")?.href,source:el.querySelector(".game-source")?.href}))');
+ assert.equal(libraryLinks.length,24);
+ for(const link of libraryLinks){assert.match(link.title,/^https:\/\//,link.id);assert.equal(link.source,link.title,link.id+' library title and source are identical');}
  await clickText('Done');
  for(const id of ids){
   await evaluate('document.querySelector('+JSON.stringify('[data-game="'+id+'"] .play')+').click()');
   await waitFor('document.querySelector(".game-workspace")','workspace '+id);
   const launch=await evaluate('(()=>{const el=document.querySelector(".game-launch-link")||document.querySelector(".play-pane iframe");return {link:el?.href||el?.src,source:document.querySelector(".game-workspace .game-source")?.href}})()');
-  assert.match(launch.link,/^https:\/\//,id);assert.match(launch.source,/^https:\/\//,id);publisherLinks.push({id,url:launch.link});
+  assert.match(launch.link,/^https:\/\//,id);assert.equal(launch.source,launch.link,id+' workspace source goes directly to play');assert.equal(libraryLinks.find(link=>link.id===id)?.title,launch.link,id+' library and workspace play links match');publisherLinks.push({id,url:launch.link});
   await clickText('Record Score');
   await waitFor('!!document.querySelector(".record-pane:not([hidden]) textarea")','record '+id);
   const date=await evaluate('document.querySelector(".record-pane input[type=date]").value');

@@ -43,3 +43,17 @@ test('device or manual zone respects local midnight, daylight saving, and indepe
  assert.equal(activeZone(null),deviceZone());assert.equal(activeZone('invalid'),deviceZone());
  assert.ok(zoneChoices('America/Denver').includes('America/Denver'));
 });
+
+test('all 24 game destinations and publisher labels use the same HTTPS playable URL',async()=>{
+ const source=readFileSync(new URL('../src/games.js',import.meta.url),'utf8').replaceAll('import.meta.env.BASE_URL','"/daily-game-club/"');
+ const {games,sourceFor}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+ assert.equal(games.length,24);
+ for(const game of games){
+   const url=new URL(game.url);
+   assert.equal(url.protocol,'https:',game.id);
+   assert.doesNotMatch(url.pathname,/(^|\/)(about|faq|privacy|repo|help)(\/|$)/i,game.id);
+   assert.equal(sourceFor(game).url,game.url,game.id);
+ }
+ const direct={perceptle:'https://perceptle.io/',valdle:'https://www.valdle.gg/guessAgent',loldle:'https://loldle.net/classic',pokedle:'https://pokedle.net/classic',gamedle:'https://www.gamedle.wtf/classic?lang=en'};
+ for(const [id,url] of Object.entries(direct))assert.equal(games.find(g=>g.id===id).url,url,id);
+});

@@ -13,11 +13,11 @@ export const games = [
  {id:'contexto',minutes:[5,15],name:'Contexto',url:'https://contexto.me/',type:'Words',tags:['Words','Associations','Deduction'],description:'Guess the secret word using semantic similarity rankings.',icon:'https://contexto.me/logo192.png',symbol:'Co',color:'#b7e2aa'},
  {id:'worldle',minutes:[2,5],name:'Worldle',url:'https://worldle.teuteuf.fr/',type:'Geography',tags:['Geography','Deduction','Visual'],description:'Identify a country or territory from its outline and distance clues.',icon:'https://worldle.teuteuf.fr/logo192.png',symbol:'🌐',color:'#a5d8f7'},
  {id:'overwatchdle',icon:'https://www.overwatchdle.net/favicon.png',name:'Overwatchdle',url:'https://www.overwatchdle.net/classic',type:'Gaming',tags:['Gaming','Trivia','Deduction'],minutes:[2,5],description:'Guess the Overwatch hero from their attributes; try the ability, quote, or emoji rounds too.',aliases:['owdle','overwatch wordle'],symbol:'OW',color:'#ffd09c'},
- {id:'valdle',icon:'https://www.valdle.gg/static/images/tabIcon.webp',name:'Valdle',url:'https://www.valdle.gg/',type:'Gaming',tags:['Gaming','Trivia','Deduction'],minutes:[2,5],description:'Put your Valorant knowledge to work with agent, map, ability, and other daily guessing rounds.',aliases:['valorantdle','valorant wordle'],symbol:'V',color:'#f7a7b7'},
+ {id:'valdle',icon:'https://www.valdle.gg/static/images/tabIcon.webp',name:'Valdle',url:'https://www.valdle.gg/guessAgent',type:'Gaming',tags:['Gaming','Trivia','Deduction'],minutes:[2,5],description:'Put your Valorant knowledge to work with agent, map, ability, and other daily guessing rounds.',aliases:['valorantdle','valorant wordle'],symbol:'V',color:'#f7a7b7'},
  {id:'chessle',icon:'https://jackli.gg/chessle/common/img/favicon.ico',name:'Chessle',url:'https://jackli.gg/chessle/',type:'Chess',tags:['Chess','Strategy','Deduction'],minutes:[4,10],description:'Guess the opening sequence for both White and Black in six attempts.',aliases:['chessdle','chess wordle'],symbol:'♞',color:'#e0d6ba'},
- {id:'loldle',icon:'https://loldle.net/favicon.ico',name:'LoLdle',url:'https://loldle.net/',type:'Gaming',tags:['Gaming','Trivia','Deduction'],minutes:[2,5],description:'Identify League of Legends champions using their traits, quotes, abilities, or artwork.',symbol:'LoL',color:'#d6c1ed'},
- {id:'pokedle',icon:'https://www.pokedle.net/favicon.ico',name:'Pokédle',url:'https://www.pokedle.net/',type:'Gaming',tags:['Gaming','Trivia','Deduction'],minutes:[2,5],description:'Identify the daily Pokémon from clues, its card, Pokédex description, or silhouette.',aliases:['pokedle','pokemon'],symbol:'P',color:'#f8da87'},
- {id:'gamedle',icon:'https://www.gamedle.wtf/favicon.ico',name:'Gamedle',url:'https://www.gamedle.wtf/?lang=en',type:'Gaming',tags:['Gaming','Trivia','Visual'],minutes:[2,6],description:'Recognize video games by cover art, characters, screenshots, and other clues.',symbol:'G',color:'#b8d8fb'},
+ {id:'loldle',icon:'https://loldle.net/favicon.ico',name:'LoLdle',url:'https://loldle.net/classic',type:'Gaming',tags:['Gaming','Trivia','Deduction'],minutes:[2,5],description:'Identify League of Legends champions using their traits, quotes, abilities, or artwork.',symbol:'LoL',color:'#d6c1ed'},
+ {id:'pokedle',icon:'https://www.pokedle.net/favicon.ico',name:'Pokédle',url:'https://pokedle.net/classic',type:'Gaming',tags:['Gaming','Trivia','Deduction'],minutes:[2,5],description:'Identify the daily Pokémon from clues, its card, Pokédex description, or silhouette.',aliases:['pokedle','pokemon'],symbol:'P',color:'#f8da87'},
+ {id:'gamedle',icon:'https://www.gamedle.wtf/favicon.ico',name:'Gamedle',url:'https://www.gamedle.wtf/classic?lang=en',type:'Gaming',tags:['Gaming','Trivia','Visual'],minutes:[2,6],description:'Recognize video games by cover art, characters, screenshots, and other clues.',symbol:'G',color:'#b8d8fb'},
  {id:'noillirk',name:'Noillirk',url:'https://playdaily.org/noillirk',type:'Trivia',tags:['Trivia','Survey','Timed'],minutes:[3,5],description:'Climb as high as you can by giving the most popular answers to seven daily survey questions.',symbol:'🎈',color:'#a4d8c6'},
  {id:'perceptle',name:'Perceptle',url:'https://perceptle.io/',type:'Perception',tags:['Visual','Spatial','Timing'],minutes:[2,4],description:'Estimate dots, angles, trajectories, rhythm, and fractions in five short perception tests.',icon:'https://perceptle.io/icons/apple-touch-icon.png',symbol:'◉',color:'#b2dded'},
  {id:'redactle',name:'Redactle',url:'https://redactle.net/',type:'Words',tags:['Words','Trivia','Deduction'],minutes:[5,20],description:'Reveal words in a hidden Wikipedia article until you identify its title.',icon:'https://redactle.net/apple-touch-icon.png',symbol:'▤',color:'#efa5a3'},
@@ -26,18 +26,19 @@ export const games = [
 ];
 
 
-// Publisher attribution is separate from the individual game artwork.
-const linkedin={name:'LinkedIn Games',url:'https://www.linkedin.com/games/',logo:import.meta.env.BASE_URL+'sources/linkedin.svg',abbreviation:'LI'};
-const nyt={name:'NYT Games',url:'https://www.nytimes.com/games/',logo:import.meta.env.BASE_URL+'sources/nyt.svg',abbreviation:'NYT'};
-const teuteuf={name:'Teuteuf Games',url:'https://teuteuf.fr/about/',creator:'Oisín Carroll'};
-export const sourceFor=game=>{
+// Publisher attribution is metadata, never a separate navigation destination.
+const linkedin={name:'LinkedIn Games',logo:import.meta.env.BASE_URL+'sources/linkedin.svg',abbreviation:'LI'};
+const nyt={name:'NYT Games',logo:import.meta.env.BASE_URL+'sources/nyt.svg',abbreviation:'NYT'};
+const teuteuf={name:'Teuteuf Games',creator:'Oisín Carroll'};
+const publisherFor=game=>{
  if(game.url.includes('linkedin.com/games/'))return linkedin;
  if(game.url.includes('nytimes.com/'))return nyt;
  if(game.id==='travle')return teuteuf;
  if(game.id==='worldle')return {...teuteuf,creator:undefined};
- if(game.id==='noillirk')return {name:'Daily Games',url:'https://playdaily.org/',logo:'https://playdaily.org/favicon.ico?favicon.3f9pv84jv4h6n.ico',abbreviation:'DG'};
- if(game.id==='perceptle')return {name:'Perceptle.io',url:'https://perceptle.io/about/',logo:game.icon,abbreviation:'P'};
- if(game.id==='krillion')return {name:'Independent · kp',url:'https://krillion.io/faq',creator:'kp'};
+ if(game.id==='noillirk')return {name:'Daily Games',logo:'https://playdaily.org/favicon.ico?favicon.3f9pv84jv4h6n.ico',abbreviation:'DG'};
+ if(game.id==='perceptle')return {name:'Perceptle.io',logo:game.icon,abbreviation:'P'};
+ if(game.id==='krillion')return {name:'Independent · kp',creator:'kp'};
  // Use the game's actual domain instead of inventing a publisher for independent/fan games.
- return {name:new URL(game.url).hostname.replace(/^www\./,''),url:game.url,logo:['framed','redactle','poople'].includes(game.id)?game.icon:undefined};
+ return {name:new URL(game.url).hostname.replace(/^www\./,''),logo:['framed','redactle','poople'].includes(game.id)?game.icon:undefined};
 };
+export const sourceFor=game=>({...publisherFor(game),url:game.url});

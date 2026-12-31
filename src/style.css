@@ -85,3 +85,5 @@ footer{margin:0 clamp(18px,5vw,72px) 22px;border:1px solid #dbe1f5;border-radius
 @media(max-width:520px){.request-buttons{flex-direction:column;align-items:stretch}.inbox-requests{flex-direction:row}.inbox-requests button{font-size:11px;padding:9px 6px}}
 .rounds-board.shelf-progress .progress-title{color:#63708e;font-weight:500}
 .username-confirm .workspace-actions{align-items:stretch}.username-confirm .workspace-actions>button{flex:1;min-height:46px}
+
+.library-game-link{color:inherit;text-decoration:none}.library-game-link:hover,.library-game-link:focus-visible{text-decoration:underline;text-underline-offset:3px}
