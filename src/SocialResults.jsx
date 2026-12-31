@@ -2,7 +2,7 @@ import React,{useState,useEffect,useRef} from 'react';
 import {supabase} from './backend';
 import {startForegroundSync} from './foreground-sync';
 import {games} from './games';
-import {gameLaunchUrl} from './game-security';
+import {gameLaunchUrl,officialAppStoreFor} from './game-security';
 import GameSource from './GameSource';
 import {scoreDisplay,comparisonRows,missingScoreLabel} from './score-display';
 import {InviteMethods,PlayerCard,parseInvite,UUID} from './FriendInvite';
@@ -16,11 +16,11 @@ export function ScoreFace({row,compact=false}){
  </div>
 }
 function ComparisonGame({gameId}){
- const g=games.find(g=>g.id===gameId),url=gameLaunchUrl(g);
+ const g=games.find(g=>g.id===gameId),url=gameLaunchUrl(g),appStore=officialAppStoreFor(g);
  return <header className="comparison-game-heading" style={{'--game-color':g?.color||'#cbe6ac'}}>
   {url&&g?.icon&&<img src={g.icon} alt="" loading="lazy" onError={e=>{e.currentTarget.hidden=true}}/>}
   <div><h3>{url?<a href={url} target="_blank" rel="noopener noreferrer">{g.name}</a>:g?.name||gameId}</h3>{g&&<GameSource game={g}/>}</div>
-  {url?<a className="comparison-play" href={url} target="_blank" rel="noopener noreferrer">Play Game</a>:g&&<small className="security-chip">Web play paused</small>}
+  {url?<a className="comparison-play" href={url} target="_blank" rel="noopener noreferrer">Play Game</a>:g&&<small className="security-chip">Web play paused</small>}{appStore&&<a href={appStore} className="comparison-play official-app-link" target="_blank" rel="noopener noreferrer">Official iPhone/iPad App</a>}
  </header>
 }
 export default function SocialResults({user,profile,day,setDay,editProfile,initialFriend,onDismissInvite,onSocial,initialView='club',onAcceptInvitation,acceptingInvite=false,gameDay}){

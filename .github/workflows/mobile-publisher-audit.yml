@@ -1,0 +1,42 @@
+name: Mobile WebKit Publisher Security Review
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/game-security.js'
+      - 'src/games.js'
+      - 'scripts/audit-mobile-webkit.mjs'
+      - '.github/workflows/mobile-publisher-audit.yml'
+  schedule:
+    - cron: '47 13 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: guarded-mobile-publisher-audit
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned mobile WebKit tooling
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.55.0
+          npx playwright install --with-deps webkit
+      - name: Guarded passive publisher observation
+        run: node scripts/audit-mobile-webkit.mjs
+        env:
+          DGC_AUDIT_OUTPUT: mobile-publisher-audit.json
+      - name: Retain findings for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-publisher-audit
+          path: mobile-publisher-audit.json
+          retention-days: 14

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {approvedGameDestinations,pausedGames,gameLaunchUrl,gamePauseReason,gameFrameSandbox} from '../src/game-security.js';
+import {approvedGameDestinations,pausedGames,gameLaunchUrl,gamePauseReason,gameFrameSandbox,officialAppStoreFor} from '../src/game-security.js';
 import {auditDestination} from '../scripts/audit-game-destinations.mjs';
 
 test('all 25 titles match a separate exact HTTPS launch registry; paused game never links out',async()=>{
@@ -35,4 +35,26 @@ test('audit does not equate reachability with safety and flags changed paths, er
  assert.equal((await auditDestination('test','https://example.com/play',{request:async()=>{throw Error('network')}})).status,'unverified');
  assert.equal((await auditDestination('test','https://example.com/play',{request:async()=>new Response(null,{status:302,headers:{location:'/play'}})})).status,'unverified');
  assert.match((await auditDestination('test','https://example.com/play',{request:async()=>new Response(null,{status:200})})).detail,/ads and browser redirects not verified/);
+});
+
+test('Worldle official Apple listing is explicit and independent of the blocked browser launch',()=>{
+ const worldle={id:'worldle',url:approvedGameDestinations.worldle};
+ assert.equal(officialAppStoreFor(worldle),'https://apps.apple.com/us/app/worldle-guess-the-country/id6505002321');
+ assert.equal(gameLaunchUrl(worldle),null);
+ assert.equal(officialAppStoreFor({...worldle,url:'https://fake.example/'}),null);
+ assert.equal(officialAppStoreFor({id:'wordle',url:approvedGameDestinations.wordle}),null);
+ assert.equal(officialAppStoreFor({id:'toString',url:approvedGameDestinations.worldle}),null);
+});
+
+test('mobile probe refuses reported domain, off-origin top navigation and popups',async()=>{
+ const {classifyNavigation}=await import('../scripts/audit-mobile-webkit.mjs');
+ const origin='https://poople.io';
+ assert.equal(classifyNavigation('https://poople.io/',origin),null);
+ assert.equal(classifyNavigation('https://other.example/',origin),'off-origin-navigation');
+ assert.equal(classifyNavigation('https://other.example/',origin,{top:false}),null);
+ assert.equal(classifyNavigation('https://alert.front-flint.com/',origin,{top:false}),'reported-domain');
+ assert.equal(classifyNavigation('https://front-flint.com/',origin),'reported-domain');
+ assert.equal(classifyNavigation('https://poople.io/',origin,{popup:true}),'popup');
+ for(const url of ['http://poople.io/','https://user@poople.io/','https://poople.io:444/','javascript:alert(1)'])assert.equal(classifyNavigation(url,origin),'unsafe-navigation');
+ assert.equal(classifyNavigation('not a url',origin),'invalid-navigation');
 });

@@ -247,3 +247,5 @@ footer{background:#2b3731;border:1px solid #75836e;border-radius:24px 5px 24px 5
 .security-alert h3{margin-top:0;color:#ffe7bd}
 .security-report-row{padding:12px 0 0;border-top:1px solid #72857955;margin-top:12px}
 .security-report-row button{color:#f2d4a0;font-size:.9rem;text-decoration:underline;text-underline-offset:3px}
+
+.official-app-link{display:inline-flex;align-items:center;justify-content:center;max-width:100%;white-space:normal;text-align:center;overflow-wrap:anywhere;margin-block:6px;}

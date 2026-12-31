@@ -29,6 +29,11 @@ export const approvedGameDestinations=Object.freeze({
 export const pausedGames=Object.freeze({
  worldle:'Browser play is temporarily paused after a player reported a suspicious redirect. Existing scores and recording remain available.'
 });
+// Keep this distribution route independent of publisher web URLs.
+const officialAppStores=Object.freeze({worldle:'https://apps.apple.com/us/app/worldle-guess-the-country/id6505002321'});
+export function officialAppStoreFor(game){
+ return game&&Object.hasOwn(officialAppStores,game.id)&&game.url===approvedGameDestinations[game.id]?officialAppStores[game.id]:null;
+}
 export function gameLaunchUrl(game){
  if(!game||!Object.hasOwn(approvedGameDestinations,game.id)||Object.hasOwn(pausedGames,game.id))return null;
  const approved=approvedGameDestinations[game.id];

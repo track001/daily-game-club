@@ -151,6 +151,7 @@ try{
   assert.match(link.title,/^https:\/\//,link.id);assert.equal(link.source,link.title,link.id+' library title and source are identical');
  }
  assert.ok(await evaluate('!!document.querySelector("[data-library-game=worldle] .security-chip")'));
+ assert.equal(await evaluate('document.querySelector("[data-library-game=worldle] .official-app-link").href'),'https://apps.apple.com/us/app/worldle-guess-the-country/id6505002321');
 
  await clickText('Done');
  for(const id of ids){
@@ -161,6 +162,7 @@ try{
    assert.equal(launch.link,undefined);assert.equal(launch.source,undefined);
    assert.ok(await evaluate('!!document.querySelector(".security-alert") && !document.querySelector(".official-link") && !document.querySelector("[data-game=worldle] a.game-source")'));
    assert.ok(await evaluate('!!document.querySelector(".security-report-row button")'));
+   assert.ok(await evaluate('(()=>{const a=document.querySelector(".play-pane .official-app-link");return a?.href==="https://apps.apple.com/us/app/worldle-guess-the-country/id6505002321"&&a.target==="_blank"&&a.rel.includes("noopener")&&a.rel.includes("noreferrer")})()'));
   }else{
    assert.match(launch.link,/^https:\/\//,id);assert.equal(launch.source,launch.link,id+' workspace source goes directly to play');assert.equal(libraryLinks.find(link=>link.id===id)?.title,launch.link,id+' library and workspace play links match');
    if(launch.sandbox!==null&&launch.sandbox!==undefined){assert.ok(!/allow-popups|allow-top-navigation/.test(launch.sandbox));assert.ok(launch.sandbox.includes('allow-scripts'))}
