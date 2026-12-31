@@ -10,6 +10,7 @@ import {tmpdir} from 'node:os';
 import {resolve,extname,join} from 'node:path';
 import {resultFixtures} from '../tests/library-fixtures.js';
 import {validateResult} from '../src/result-format.js';
+import {pausedGames} from '../src/game-security.js';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const candidates=[process.env.CHROME_BIN,'google-chrome','google-chrome-stable','chromium','chromium-browser'].filter(Boolean);
 const chrome=candidates.find(bin=>spawnSync(bin,['--version'],{stdio:'ignore',timeout:5000}).status===0);
@@ -29,7 +30,7 @@ try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const base='http://127.0.0.1:'+server.address().port+'/daily-game-club/';
  proc=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-first-run','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
- let port;for(let i=0;i<80;i++){try{port=(await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0];break}catch{await pause(100)}}
+ let port;for(let i=0;i<250;i++){try{port=(await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0];break}catch{await pause(100)}}
  assert.ok(port,'headless Chrome failed to start');
  const targets=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();
  ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
@@ -69,7 +70,7 @@ try{
  console.log('Responsive shelf checks passed in isolated Chromium.');
  // Full library workflow with local fake authenticated session + in-memory HTTP fixtures.
  // The fetch mock intercepts ONLY the Supabase origin; no production scores, users or links are written.
- const ids=Object.keys(resultFixtures),publisherLinks=[];
+ const ids=Object.keys(resultFixtures);
  const uid='00000000-0000-4000-8000-000000000001';
  const mock=({ids,uid})=>{
   if(location.hostname!=='127.0.0.1')return;
@@ -145,13 +146,26 @@ try{
  await waitFor('document.querySelectorAll(".library-tile").length===25','25 catalog tiles');
  const libraryLinks=await evaluate('Array.from(document.querySelectorAll(".library-tile")).map(el=>({id:el.dataset.libraryGame,title:el.querySelector(".library-game-link")?.href,source:el.querySelector(".game-source")?.href}))');
  assert.equal(libraryLinks.length,25);
- for(const link of libraryLinks){assert.match(link.title,/^https:\/\//,link.id);assert.equal(link.source,link.title,link.id+' library title and source are identical');}
+ for(const link of libraryLinks){
+  if(Object.hasOwn(pausedGames,link.id)){assert.equal(link.title,undefined);assert.equal(link.source,undefined);continue}
+  assert.match(link.title,/^https:\/\//,link.id);assert.equal(link.source,link.title,link.id+' library title and source are identical');
+ }
+ assert.ok(await evaluate('!!document.querySelector("[data-library-game=worldle] .security-chip")'));
+
  await clickText('Done');
  for(const id of ids){
   await evaluate('document.querySelector('+JSON.stringify('[data-game="'+id+'"] .play')+').click()');
   await waitFor('document.querySelector(".game-workspace")','workspace '+id);
-  const launch=await evaluate('(()=>{const el=document.querySelector(".game-launch-link")||document.querySelector(".play-pane iframe");return {link:el?.href||el?.src,source:document.querySelector(".game-workspace .game-source")?.href}})()');
-  assert.match(launch.link,/^https:\/\//,id);assert.equal(launch.source,launch.link,id+' workspace source goes directly to play');assert.equal(libraryLinks.find(link=>link.id===id)?.title,launch.link,id+' library and workspace play links match');publisherLinks.push({id,url:launch.link});
+  const launch=await evaluate('(()=>{const el=document.querySelector(".game-launch-link")||document.querySelector(".play-pane iframe");return {link:el?.href||el?.src,source:document.querySelector(".game-workspace .game-source")?.href,target:el?.target,rel:el?.rel,sandbox:el?.getAttribute("sandbox")}})()');
+  if(Object.hasOwn(pausedGames,id)){
+   assert.equal(launch.link,undefined);assert.equal(launch.source,undefined);
+   assert.ok(await evaluate('!!document.querySelector(".security-alert") && !document.querySelector(".official-link") && !document.querySelector("[data-game=worldle] a.game-source")'));
+   assert.ok(await evaluate('!!document.querySelector(".security-report-row button")'));
+  }else{
+   assert.match(launch.link,/^https:\/\//,id);assert.equal(launch.source,launch.link,id+' workspace source goes directly to play');assert.equal(libraryLinks.find(link=>link.id===id)?.title,launch.link,id+' library and workspace play links match');
+   if(launch.sandbox!==null&&launch.sandbox!==undefined){assert.ok(!/allow-popups|allow-top-navigation/.test(launch.sandbox));assert.ok(launch.sandbox.includes('allow-scripts'))}
+   else{assert.equal(launch.target,'_blank');assert.ok(launch.rel.includes('noopener')&&launch.rel.includes('noreferrer'))}
+  }
   await clickText('Record Score');
   await waitFor('!!document.querySelector(".record-pane:not([hidden]) textarea")','record '+id);
   const date=await evaluate('document.querySelector(".record-pane input[type=date]").value');
@@ -168,7 +182,7 @@ try{
   await waitFor('!document.querySelector(".game-workspace") && document.querySelector('+JSON.stringify('[data-game="'+id+'"].completed')+')','saved '+id);
   const stored=await evaluate('JSON.parse(sessionStorage.getItem("dgc-qa")).rows.find(r=>r.game_id==='+JSON.stringify(id)+')');
   assert.equal(stored.result,parsed.result.text,id);assert.equal(stored.visibility,'private',id);assert.equal(stored.played_on,date,id);
-  console.log('PASS MOBILE',id,'launch',launch.link,'paste / reject / save',date);
+  console.log('PASS MOBILE',id,Object.hasOwn(pausedGames,id)?'web security hold, recording retained':'isolated launch '+launch.link,'paste / reject / save',date);
  }
 
  // Actual local OCR, not a mocked parser response. Redactle has no date anchor.
@@ -194,6 +208,7 @@ try{
  const shared=await evaluate('JSON.parse(sessionStorage.getItem("dgc-qa")).links[0]');
  assert.equal(shared.ids.length,count);
  assert.equal(await evaluate('JSON.parse(sessionStorage.getItem("dgc-qa")).rows.length'),25);
+ assert.ok(await evaluate('!Array.from(document.querySelectorAll("a[href]")).some(a=>a.hostname==="worldle.teuteuf.fr")'));
  await clickText('Edit Profile');
  await waitFor('!!document.querySelector("select[aria-label=\\\"Time zone\\\"]")','device timezone choice');
  assert.equal(await evaluate('document.querySelector("select[aria-label=\\\"Time zone\\\"]").value'),'');
@@ -302,25 +317,12 @@ try{
  assert.ok(await evaluate(`new Promise((resolve,reject)=>{const w=new Worker('/daily-game-club/geo/geo-worker.js');const timer=setTimeout(()=>{w.terminate();reject(Error('geo worker timed out'))},30000);w.onmessage=({data})=>{clearTimeout(timer);w.terminate();resolve(Boolean(data.results?.['8.8.8.8']?.country)&&data.results?.['2001:db8::1']===null)};w.onerror=()=>{clearTimeout(timer);w.terminate();reject(Error('geo worker failed'))};w.postMessage({id:1,ips:['8.8.8.8','2001:db8::1']})})`));
  console.log('PASS 390px admin audit: exact account/action filter, real offline public-IP lookup, reserved IP, readable mobile layout');
  
- // Independent, read-only live publisher reachability audit. Four fresh tabs at a time,
- // no credentials, puzzle submissions, anti-bot bypass, or extraction of puzzle answers.
- // The site's availability is external to Game Club; report limitations without failing deployment.
- const audit=async({id,url})=>{
-  let socket,tid;const pending=new Map();let next=0,status=null;
-  try{
-   const target=await (await fetch('http://127.0.0.1:'+port+'/json/new?about:blank',{method:'PUT'})).json();tid=target.id;
-   socket=new WebSocket(target.webSocketDebuggerUrl);await new Promise((r,j)=>{socket.addEventListener('open',r,{once:true});socket.addEventListener('error',j,{once:true})});
-   socket.addEventListener('message',ev=>{const m=JSON.parse(ev.data);if(m.method==='Network.responseReceived'&&m.params.type==='Document')status=m.params.response.status;if(!m.id)return;const p=pending.get(m.id);if(!p)return;pending.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)});
-   const cmd=(method,params={})=>new Promise((resolve,reject)=>{const i=++next;const timer=setTimeout(()=>{pending.delete(i);reject(Error('navigation timeout'))},12000);pending.set(i,{resolve,reject,timer});socket.send(JSON.stringify({id:i,method,params}))});
-   await cmd('Page.enable');await cmd('Network.enable');await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
-   const nav=await cmd('Page.navigate',{url});if(nav.errorText)throw Error(nav.errorText);
-   let info;
-   for(let i=0;i<20;i++){try{const v=await cmd('Runtime.evaluate',{expression:'JSON.stringify({url:location.href,title:document.title,ready:document.readyState,content:!!document.body?.innerText?.trim(),blocked:/verify you are human|access denied|just a moment|unusual traffic|robot check/i.test(document.title+" "+(document.body?.innerText||"").slice(0,1000)),icons:[...document.querySelectorAll("link[rel*=icon]")].map(a=>a.href).slice(0,3)})',returnByValue:true});info=JSON.parse(v.result.value);if(info.ready!=='loading'&&info.content&&info.url!=='about:blank')break}catch{}await pause(350)}
-   const closed=!info||!info.content||info.blocked||status>=400||!/^https?:/.test(info.url);
-   console.log('PUBLISHER',id,closed?'LIMITED':'REACHED',JSON.stringify({status,...info}));
-  }catch(e){console.log('PUBLISHER',id,'LIMITED',e.message)}finally{try{socket?.close()}catch{}if(tid)await fetch('http://127.0.0.1:'+port+'/json/close/'+tid).catch(()=>{})}
- };
- if(process.env.DGC_LIVE_AUDIT==='1')for(let i=0;i<publisherLinks.length;i+=4)await Promise.all(publisherLinks.slice(i,i+4).map(audit));
+ // The opt-in publisher audit now uses manual HTTP redirects and does not execute untrusted JavaScript.
+ if(process.env.DGC_LIVE_AUDIT==='1'){
+  const {auditAll}=await import('./audit-game-destinations.mjs');
+  for(const item of await auditAll())console.log('PUBLISHER',item.game,item.status,item.detail);
+ }
+
 
 
 }finally{

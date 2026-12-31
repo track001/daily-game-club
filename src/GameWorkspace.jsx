@@ -1,5 +1,6 @@
 import React,{useState,useEffect,useRef} from 'react';
 import {validateResult,expectedPuzzle,publisherToday,publisherZone,scoreHints,evidenceLabel} from './result-format';
+import {gameLaunchUrl,gamePauseReason,gameFrameSandbox} from './game-security';
 const RETURN_KEY='dgc-game-return-v1';
 function appleMobile(){
  return /iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -7,12 +8,12 @@ function appleMobile(){
 
 export function readGameReturn(){try{return JSON.parse(sessionStorage.getItem(RETURN_KEY))}catch{return null}}
 export function clearGameReturn(){try{sessionStorage.removeItem(RETURN_KEY)}catch{}}
-export default function GameWorkspace({game,initialScore='',existingResult='',initialMode='play',initialDate,initialSource='manual',today,onClose,onSave,heading,onBrowserHelp,canShare=false,visibilityFor=()=>null}){
+export default function GameWorkspace({game,initialScore='',existingResult='',initialMode='play',initialDate,initialSource='manual',today,onClose,onSave,heading,onBrowserHelp,onSecurityReport,canShare=false,visibilityFor=()=>null}){
  const puzzleToday=publisherToday(game.id,today);
  const [mode,setMode]=useState(initialMode),[score,setScore]=useState(initialScore),[date,setDate]=useState(initialDate||puzzleToday),[status,setStatus]=useState(null),[parsed,setParsed]=useState(null),[busy,setBusy]=useState(false),[progress,setProgress]=useState(null),[error,setError]=useState(''),[source,setSource]=useState(initialSource),[confidence,setConfidence]=useState(null),[saving,setSaving]=useState(false);
  const [validationMessage,setValidationMessage]=useState('');
  const [linkStatus,setLinkStatus]=useState('');
- const hostname=new URL(game.url).hostname;
+ const url=gameLaunchUrl(game),hostname=url?new URL(url).hostname:'';
  const appleLinkedIn=appleMobile()&&(hostname==='linkedin.com'||hostname.endsWith('.linkedin.com'));
  const [visibility,setVisibility]=useState(()=>canShare&&['profile','friends'].includes(visibilityFor(initialDate||puzzleToday))?'friends':'private');
  const abort=useRef(null),box=useRef(null),input=useRef(null),gameLink=useRef(null),mounted=useRef(true);
@@ -20,12 +21,13 @@ export default function GameWorkspace({game,initialScore='',existingResult='',in
  function changeMode(next){setMode(next);box.current?.scrollTo(0,0)}
  useEffect(()=>{const resume=()=>{const r=readGameReturn();if(r?.id===game.id){clearGameReturn();setScore(r.score||'');setDate(r.date||puzzleToday);setSource(r.source||'manual');setConfidence(null);setParsed(null);setStatus(null);changeMode('record')}};const visible=()=>{if(document.visibilityState==='visible')resume()};window.addEventListener('pageshow',resume);document.addEventListener('visibilitychange',visible);return()=>{window.removeEventListener('pageshow',resume);document.removeEventListener('visibilitychange',visible)}},[game.id,puzzleToday]);
  function rememberReturn(){try{sessionStorage.setItem(RETURN_KEY,JSON.stringify({id:game.id,score,date,source,at:Date.now()}))}catch{}}
- function launch(){rememberReturn();changeMode('record');location.assign(game.url)}
+ function launch(){if(!url)return;rememberReturn();changeMode('record')}
  async function copyGameLink(forSetup=false){
+  if(!url)return;
   if(!forSetup)rememberReturn();
   try{
     if(!navigator.clipboard?.writeText)throw new Error('Clipboard unavailable');
-    await navigator.clipboard.writeText(game.url);
+    await navigator.clipboard.writeText(url);
     setLinkStatus(forSetup?'Copied! Paste into Notes to choose your browser once, or into the browser address bar to play now.':'Copied! Paste the link into your browser’s address bar, then return here to record your score.');
   }catch{
     gameLink.current?.focus();gameLink.current?.select();
@@ -50,10 +52,10 @@ export default function GameWorkspace({game,initialScore='',existingResult='',in
  return <div className="modal-backdrop" onClick={()=>{if(!saving)onClose()}}><section ref={box} className="modal game-modal game-workspace" role="dialog" aria-modal="true" aria-label={game.name} onClick={e=>e.stopPropagation()}>
   <div className="workspace-top"><button className="close" onClick={onClose} disabled={saving} aria-label="Close game">×</button>{heading}<nav className="workspace-tabs" aria-label="Game workspace"><button className={mode==='play'?'current':''} onClick={()=>changeMode('play')}>Play Game</button><button className={mode==='record'?'current':''} onClick={()=>changeMode('record')}>Record Score</button></nav></div>
   <div hidden={mode!=='play'} className="play-pane">
-   {game.embed?<><iframe title={game.name} src={game.url} allow="clipboard-write" referrerPolicy="strict-origin-when-cross-origin"/><div className="workspace-actions"><button className="primary" onClick={()=>changeMode('record')}>Record Score</button><button className="outline" onClick={launch}>Game Not Loading?</button></div></>:<div className="embed-note external-game"><div className="external-heading"><span className="browser-symbol" aria-hidden="true">◎</span><div><h3>Play on the Original Site</h3><p>Open {game.name}, then return to Game Club to record your score.</p></div></div>
-   <div className="external-actions"><a className="primary game-launch-link" href={game.url} onClick={rememberReturn} onContextMenu={rememberReturn}>Play {game.name} <span aria-hidden="true">↗</span></a>{!appleLinkedIn&&<button className="outline" onClick={()=>copyGameLink()}>Copy Game Link</button>}</div>
-   {appleLinkedIn?<><button className="outline browser-help-link" onClick={onBrowserHelp}>Prefer Safari? 30-second setup</button><button className="plain link-copy-fallback" onClick={()=>copyGameLink()}>Copy Game Link</button><label className="official-link-label">Official game link<input ref={gameLink} className="official-link" aria-label="Official game link" type="url" value={game.url} readOnly onFocus={e=>e.target.select()}/></label>{linkStatus&&<p className="link-status" role="status">{linkStatus}</p>}</>:<><label className="official-link-label">Official game link<input ref={gameLink} className="official-link" aria-label="Official game link" type="url" value={game.url} readOnly onFocus={e=>e.target.select()}/></label>{linkStatus&&<p className="link-status" role="status">{linkStatus}</p>}<p className="muted">If your phone opens the game's app, copy the link and paste it directly into your browser's address bar.</p></>}
-   <p className="muted">Your score panel will be ready when you return to Game Club.</p>
+   {!url?<div className="security-alert" role="status"><h3>Web Play Paused</h3><p>{gamePauseReason(game)}</p><button className="primary" onClick={()=>changeMode('record')}>Record Existing Result</button></div>:game.embed?<><iframe title={game.name} src={url} sandbox={gameFrameSandbox} allow="clipboard-write" referrerPolicy="no-referrer"/><div className="workspace-actions"><button className="primary" onClick={()=>changeMode('record')}>Record Score</button><a className="outline" href={url} target="_blank" rel="noopener noreferrer" onClick={launch}>Game Not Loading?</a></div></>:<div className="embed-note external-game"><div className="external-heading"><span className="browser-symbol" aria-hidden="true">◎</span><div><h3>Play on the Original Site</h3><p>Open {game.name} in a separate tab, then return to Game Club to record your score.</p></div></div>
+   <div className="external-actions"><a className="primary game-launch-link" href={url} target="_blank" rel="noopener noreferrer" onClick={launch} onContextMenu={rememberReturn}>Play {game.name} <span aria-hidden="true">↗</span></a>{!appleLinkedIn&&<button className="outline" onClick={()=>copyGameLink()}>Copy Game Link</button>}</div>
+   {appleLinkedIn?<><button className="outline browser-help-link" onClick={onBrowserHelp}>Prefer Safari? 30-second setup</button><button className="plain link-copy-fallback" onClick={()=>copyGameLink()}>Copy Game Link</button><label className="official-link-label">Official game link<input ref={gameLink} className="official-link" aria-label="Official game link" type="url" value={url} readOnly onFocus={e=>e.target.select()}/></label>{linkStatus&&<p className="link-status" role="status">{linkStatus}</p>}</>:<><label className="official-link-label">Official game link<input ref={gameLink} className="official-link" aria-label="Official game link" type="url" value={url} readOnly onFocus={e=>e.target.select()}/></label>{linkStatus&&<p className="link-status" role="status">{linkStatus}</p>}<p className="muted">If your phone opens the game's app, copy the link and paste it directly into your browser's address bar.</p></>}
+   <p className="publisher-safety"><strong>External website:</strong> {hostname}. If you see an unexpected redirect, virus warning, or download prompt, close that tab without interacting. Game Club cannot control ads on other sites.</p><p className="muted">Your score panel will be ready when you return to Game Club.</p>
    <button className="outline already-played" onClick={()=>changeMode('record')}>Already Played? Record Score</button>
   </div>}
   </div>
@@ -74,5 +76,6 @@ export default function GameWorkspace({game,initialScore='',existingResult='',in
     {canShare&&<label>Who can see this score?<select aria-label="Score visibility" value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="private">Only me</option><option value="friends">Accepted friends</option></select></label>}{canShare&&<small className="muted">Private by default. Existing share links are separate and can be revoked in My Results.</small>}<button className="primary" disabled={busy||saving||!parsed||!score.trim()}>{saving?'Saving…':'Save Result'}</button>
    </form>
   </div>
+  <div className="security-report-row"><button className="plain" type="button" onClick={()=>onSecurityReport?.(game)}>Report suspicious redirect or ad</button></div>
  </section></div>
 }

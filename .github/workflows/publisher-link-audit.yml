@@ -1,0 +1,33 @@
+name: Publisher Link Security Review
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/game-security.js'
+      - 'src/games.js'
+      - 'scripts/audit-game-destinations.mjs'
+      - '.github/workflows/publisher-link-audit.yml'
+  schedule:
+    - cron: '19 13 * * *'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check approved destinations (no off-origin redirects)
+        run: node scripts/audit-game-destinations.mjs
+        env:
+          DGC_AUDIT_OUTPUT: publisher-link-audit.json
+      - name: Retain findings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: publisher-link-audit
+          path: publisher-link-audit.json
+          retention-days: 14
