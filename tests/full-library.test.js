@@ -28,6 +28,8 @@ test('new formats reject incomplete games, wrong day and contradictory scores',(
  assert.equal(validateResult('redactle','I solved Redactle #1729 in 36 guesses with an accuracy of 101%',day).ok,false);
  assert.equal(validateResult('framed','Framed #1755\n🎥 🟥 🟩 🟥 ⬛ ⬛ ⬛',day).ok,false);
  assert.equal(validateResult('framed','Framed #1755\n🎥 🟥 🟥 🟥 🟥 🟥 🟥',day).result.outcome,'fail');
+ // Observed actual terminal Framed panel during public guest play; no answer saved.
+ assert.equal(validateResult('framed','FRAMED #1755\nNot solved in 6 guesses',day,{source:'screenshot'}).result.outcome,'fail');
  assert.equal(validateResult('poople','Poople #503 Completed in 4 moves\nShortest path: 5 moves',day).ok,false);
  assert.equal(validateResult('poople','Poople #503 3 moves so far',day).ok,false);
 });

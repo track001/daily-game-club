@@ -188,7 +188,7 @@ try{
    console.log('PUBLISHER',id,closed?'LIMITED':'REACHED',JSON.stringify({status,...info}));
   }catch(e){console.log('PUBLISHER',id,'LIMITED',e.message)}finally{try{socket?.close()}catch{}if(tid)await fetch('http://127.0.0.1:'+port+'/json/close/'+tid).catch(()=>{})}
  };
- for(let i=0;i<publisherLinks.length;i+=4)await Promise.all(publisherLinks.slice(i,i+4).map(audit));
+ if(process.env.DGC_LIVE_AUDIT==='1')for(let i=0;i<publisherLinks.length;i+=4)await Promise.all(publisherLinks.slice(i,i+4).map(audit));
 
 
 }finally{

@@ -7,7 +7,7 @@ function appleMobile(){
 
 export function readGameReturn(){try{return JSON.parse(sessionStorage.getItem(RETURN_KEY))}catch{return null}}
 export function clearGameReturn(){try{sessionStorage.removeItem(RETURN_KEY)}catch{}}
-export default function GameWorkspace({game,initialScore='',initialMode='play',initialDate,initialSource='manual',today,onClose,onSave,heading,onBrowserHelp,canShare=false,visibilityFor=()=>null}){
+export default function GameWorkspace({game,initialScore='',existingResult='',initialMode='play',initialDate,initialSource='manual',today,onClose,onSave,heading,onBrowserHelp,canShare=false,visibilityFor=()=>null}){
  const puzzleToday=publisherToday(game.id,today);
  const [mode,setMode]=useState(initialMode),[score,setScore]=useState(initialScore),[date,setDate]=useState(initialDate||puzzleToday),[status,setStatus]=useState(null),[parsed,setParsed]=useState(null),[busy,setBusy]=useState(false),[progress,setProgress]=useState(null),[error,setError]=useState(''),[source,setSource]=useState(initialSource),[confidence,setConfidence]=useState(null),[saving,setSaving]=useState(false);
  const [validationMessage,setValidationMessage]=useState('');
@@ -62,6 +62,7 @@ export default function GameWorkspace({game,initialScore='',initialMode='play',i
     <div className="score-instructions"><strong>Record your final result</strong><p>{scoreHints[game.id]}</p></div>
     <label>Puzzle date<input type="date" max={puzzleToday} required value={date} onChange={e=>{const d=e.target.value;setDate(d);setShowScore(canShare&&visibilityFor(d)==='profile');if(status&&score.trim())check(score,source,confidence,d);else{setParsed(null);setStatus(null)}}}/></label>
     {expectedPuzzle(game.id,date)!=null&&<small className="expected-puzzle">Expected puzzle #{expectedPuzzle(game.id,date)} for {date}{publisherZone(game.id)?' · '+publisherZone(game.id).replaceAll('_',' '):''}</small>}
+    {existingResult&&date===puzzleToday&&<details className="score-instructions"><summary>Previously saved result</summary><pre>{existingResult}</pre><p className="muted">Paste a new final result only if you need to replace this score.</p></details>}
     <div className="workspace-actions"><button className="primary" type="button" onClick={paste} disabled={busy}>Paste Result or Screenshot</button><label className="upload-score outline">Choose Screenshot<input type="file" accept="image/*" disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value='';scan(f)}}/></label></div>
     <label>Share text or final score<textarea ref={input} required maxLength={4000} disabled={busy||saving} placeholder="Paste the game’s Share Result text here. You can also paste an image from your clipboard." value={score} onChange={e=>update(e.target.value)} onPaste={e=>{const file=[...e.clipboardData.items].find(i=>i.kind==='file'&&i.type.startsWith('image/'))?.getAsFile();if(file){e.preventDefault();scan(file);return}const raw=e.clipboardData.getData('text/plain');if(raw){e.preventDefault();update(raw,'paste',null,true)}}}/></label>
     {busy?<p role="status" className="validation-status">Reading screenshot on your device… {progress!=null?progress+'%':''}</p>:<button type="button" className="outline" disabled={!score.trim()} onClick={()=>check(score)}>Check Result</button>}
