@@ -67,7 +67,7 @@ try{
  console.log('Responsive shelf checks passed in isolated Chromium.');
  // Full library workflow with local fake authenticated session + in-memory HTTP fixtures.
  // The fetch mock intercepts ONLY the Supabase origin; no production scores, users or links are written.
- const ids=Object.keys(resultFixtures);
+ const ids=Object.keys(resultFixtures),publisherLinks=[];
  const uid='00000000-0000-4000-8000-000000000001';
  const mock=({ids,uid})=>{
   if(location.hostname!=='127.0.0.1')return;
@@ -111,7 +111,7 @@ try{
  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await send('Emulation.setTimezoneOverride',{timezoneId:'America/Denver'});
  const qaUrl=base+'?library-qa=1';await send('Page.navigate',{url:qaUrl});
- const waitFor=async(expression,label)=>{for(let i=0;i<120;i++){if(await evaluate(expression))return;await pause(75)}throw Error('QA timed out: '+label)};
+ const waitFor=async(expression,label)=>{for(let i=0;i<120;i++){if(await evaluate('Boolean('+expression+')'))return;await pause(75)}throw Error('QA timed out: '+label)};
  const clickText=text=>evaluate('(()=>{const b=[...document.querySelectorAll("button")].find(x=>x.textContent.trim()==='+JSON.stringify(text)+'&&!x.disabled);if(!b)throw Error("missing "+'+JSON.stringify(text)+');b.click();return true})()');
  await waitFor('document.querySelectorAll(".game-grid > .game-card").length === 24 && document.querySelector(".profile-button")','authenticated shelf');
  await evaluate('document.querySelector(".library-launch").click()');
@@ -121,7 +121,7 @@ try{
   await evaluate('document.querySelector('+JSON.stringify('[data-game="'+id+'"] .play')+').click()');
   await waitFor('document.querySelector(".game-workspace")','workspace '+id);
   const launch=await evaluate('(()=>{const el=document.querySelector(".game-launch-link")||document.querySelector(".play-pane iframe");return {link:el?.href||el?.src,source:document.querySelector(".game-workspace .game-source")?.href}})()');
-  assert.match(launch.link,/^https:\/\//,id);assert.match(launch.source,/^https:\/\//,id);
+  assert.match(launch.link,/^https:\/\//,id);assert.match(launch.source,/^https:\/\//,id);publisherLinks.push({id,url:launch.link});
   await clickText('Record Score');
   await waitFor('!!document.querySelector(".record-pane:not([hidden]) textarea")','record '+id);
   const date=await evaluate('document.querySelector(".record-pane input[type=date]").value');
@@ -170,6 +170,26 @@ try{
  const sharePage=base+'?share=qa-share-token';await send('Page.navigate',{url:sharePage});
  await waitFor('document.querySelectorAll(".share-view .result-card").length==='+count,'public shared result viewer');
  console.log('PASS authenticated mobile QA: 24 private results, selected share link and public viewer, synced timezone override (mock API, no production data).');
+ // Independent, read-only live publisher reachability audit. Four fresh tabs at a time,
+ // no credentials, puzzle submissions, anti-bot bypass, or extraction of puzzle answers.
+ // The site's availability is external to Game Club; report limitations without failing deployment.
+ const audit=async({id,url})=>{
+  let socket,tid;const pending=new Map();let next=0,status=null;
+  try{
+   const target=await (await fetch('http://127.0.0.1:'+port+'/json/new?about:blank',{method:'PUT'})).json();tid=target.id;
+   socket=new WebSocket(target.webSocketDebuggerUrl);await new Promise((r,j)=>{socket.addEventListener('open',r,{once:true});socket.addEventListener('error',j,{once:true})});
+   socket.addEventListener('message',ev=>{const m=JSON.parse(ev.data);if(m.method==='Network.responseReceived'&&m.params.type==='Document')status=m.params.response.status;if(!m.id)return;const p=pending.get(m.id);if(!p)return;pending.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)});
+   const cmd=(method,params={})=>new Promise((resolve,reject)=>{const i=++next;const timer=setTimeout(()=>{pending.delete(i);reject(Error('navigation timeout'))},12000);pending.set(i,{resolve,reject,timer});socket.send(JSON.stringify({id:i,method,params}))});
+   await cmd('Page.enable');await cmd('Network.enable');await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+   const nav=await cmd('Page.navigate',{url});if(nav.errorText)throw Error(nav.errorText);
+   let info;
+   for(let i=0;i<20;i++){try{const v=await cmd('Runtime.evaluate',{expression:'JSON.stringify({url:location.href,title:document.title,ready:document.readyState,content:!!document.body?.innerText?.trim(),blocked:/verify you are human|access denied|just a moment|unusual traffic|robot check/i.test(document.title+" "+(document.body?.innerText||"").slice(0,1000)),icons:[...document.querySelectorAll("link[rel*=icon]")].map(a=>a.href).slice(0,3)})',returnByValue:true});info=JSON.parse(v.result.value);if(info.ready!=='loading'&&info.content&&info.url!=='about:blank')break}catch{}await pause(350)}
+   const closed=!info||!info.content||info.blocked||status>=400||!/^https?:/.test(info.url);
+   console.log('PUBLISHER',id,closed?'LIMITED':'REACHED',JSON.stringify({status,...info}));
+  }catch(e){console.log('PUBLISHER',id,'LIMITED',e.message)}finally{try{socket?.close()}catch{}if(tid)await fetch('http://127.0.0.1:'+port+'/json/close/'+tid).catch(()=>{})}
+ };
+ for(let i=0;i<publisherLinks.length;i+=4)await Promise.all(publisherLinks.slice(i,i+4).map(audit));
+
 
 }finally{
  try{ws?.close()}catch{};proc?.kill();await new Promise(r=>server.close(r));await pause(250);await rm(profile,{recursive:true,force:true}).catch(()=>{});
