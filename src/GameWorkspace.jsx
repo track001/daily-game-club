@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useRef} from 'react';
-import {validateResult,expectedPuzzle,publisherToday,scoreHints,evidenceLabel} from './result-format';
+import {validateResult,expectedPuzzle,publisherToday,publisherZone,scoreHints,evidenceLabel} from './result-format';
 const RETURN_KEY='dgc-game-return-v1';
 function appleMobile(){
  return /iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -61,7 +61,7 @@ export default function GameWorkspace({game,initialScore='',initialMode='play',i
    <form onSubmit={submit}>
     <div className="score-instructions"><strong>Record your final result</strong><p>{scoreHints[game.id]}</p></div>
     <label>Puzzle date<input type="date" max={puzzleToday} required value={date} onChange={e=>{const d=e.target.value;setDate(d);setShowScore(canShare&&visibilityFor(d)==='profile');if(status&&score.trim())check(score,source,confidence,d);else{setParsed(null);setStatus(null)}}}/></label>
-    {expectedPuzzle(game.id,date)!=null&&<small className="expected-puzzle">Expected puzzle #{expectedPuzzle(game.id,date)} for {date}{hostname.endsWith('linkedin.com')?' · Pacific time':''}</small>}
+    {expectedPuzzle(game.id,date)!=null&&<small className="expected-puzzle">Expected puzzle #{expectedPuzzle(game.id,date)} for {date}{publisherZone(game.id)?' · '+publisherZone(game.id).replaceAll('_',' '):''}</small>}
     <div className="workspace-actions"><button className="primary" type="button" onClick={paste} disabled={busy}>Paste Result or Screenshot</button><label className="upload-score outline">Choose Screenshot<input type="file" accept="image/*" disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value='';scan(f)}}/></label></div>
     <label>Share text or final score<textarea ref={input} required maxLength={4000} disabled={busy||saving} placeholder="Paste the game’s Share Result text here. You can also paste an image from your clipboard." value={score} onChange={e=>update(e.target.value)} onPaste={e=>{const file=[...e.clipboardData.items].find(i=>i.kind==='file'&&i.type.startsWith('image/'))?.getAsFile();if(file){e.preventDefault();scan(file);return}const raw=e.clipboardData.getData('text/plain');if(raw){e.preventDefault();update(raw,'paste',null,true)}}}/></label>
     {busy?<p role="status" className="validation-status">Reading screenshot on your device… {progress!=null?progress+'%':''}</p>:<button type="button" className="outline" disabled={!score.trim()} onClick={()=>check(score)}>Check Result</button>}

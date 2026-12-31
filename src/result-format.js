@@ -1,10 +1,10 @@
 // Local evidence checks, not publisher authentication. Calendar anchors are documented in README.
 // Never store puzzle answers, picture contents, or unrelated page text.
-const NAMES={cruxle:/\bcruxle\b/i,wordle:/\bwordle\b/i,worldle:/\bworldle\b/i,travle:/\btravle\b/i,queens:/\bqueens\b/i,crossclimb:/\bcrossclimb\b/i,pinpoint:/\bpinpoint\b/i,tango:/\btango\b/i,zip:/\bzip\b/i,connections:/\bconnections\b/i,mini:/\b(?:the mini|mini crossword)\b/i,contexto:/\bcontexto\b/i,krillion:/\bkrillion\b/i,overwatchdle:/\b(?:overwatchdle|owdle)\b/i,valdle:/\b(?:valdle|valorantdle)\b/i,chessle:/\b(?:chessle|chessdle)\b/i,loldle:/\bloldle\b/i,pokedle:/\bpok[eé]dle\b/i,gamedle:/\bgamedle\b/i};
-const TITLE={cruxle:'Cruxle',wordle:'Wordle',worldle:'Worldle',travle:'Travle',queens:'Queens',crossclimb:'Crossclimb',pinpoint:'Pinpoint',tango:'Tango',zip:'Zip',connections:'Connections',mini:'The Mini',contexto:'Contexto',krillion:'Krillion',overwatchdle:'Overwatchdle',valdle:'Valdle',chessle:'Chessle',loldle:'LoLdle',pokedle:'Pokédle',gamedle:'Gamedle'};
+const NAMES={cruxle:/\bcruxle\b/i,wordle:/\bwordle\b/i,worldle:/\bworldle\b/i,travle:/\btravle\b/i,queens:/\bqueens\b/i,crossclimb:/\bcrossclimb\b/i,pinpoint:/\bpinpoint\b/i,tango:/\btango\b/i,zip:/\bzip\b/i,connections:/\bconnections\b/i,mini:/\b(?:the mini|mini crossword)\b/i,contexto:/\bcontexto\b/i,krillion:/\bkrillion\b/i,overwatchdle:/\b(?:overwatchdle|owdle)\b/i,valdle:/\b(?:valdle|valorantdle)\b/i,chessle:/\b(?:chessle|chessdle)\b/i,loldle:/\bloldle\b/i,pokedle:/\bpok[eé]dle\b/i,gamedle:/\bgamedle\b/i,noillirk:/\bnoillirk\b/i,perceptle:/\bperceptle\b/i,redactle:/\bredactle\b/i,framed:/\bframed\b/i,poople:/\bpoople\b/i};
+const TITLE={cruxle:'Cruxle',wordle:'Wordle',worldle:'Worldle',travle:'Travle',queens:'Queens',crossclimb:'Crossclimb',pinpoint:'Pinpoint',tango:'Tango',zip:'Zip',connections:'Connections',mini:'The Mini',contexto:'Contexto',krillion:'Krillion',overwatchdle:'Overwatchdle',valdle:'Valdle',chessle:'Chessle',loldle:'LoLdle',pokedle:'Pokédle',gamedle:'Gamedle',noillirk:'Noillirk',perceptle:'Perceptle',redactle:'Redactle',framed:'Framed',poople:'Poople'};
 const LI=['queens','crossclimb','pinpoint','tango','zip'];
 const TIMED=['queens','crossclimb','tango','zip','mini'];
-const ANCHORS={queens:['2024-05-01',1],crossclimb:['2024-05-01',1],pinpoint:['2024-05-01',1],tango:['2024-10-08',1],zip:['2025-03-18',1],wordle:['2026-12-30',2020],connections:['2026-12-30',1298],travle:['2026-12-29',1476],krillion:['2026-12-30',168]};
+const ANCHORS={queens:['2024-05-01',1],crossclimb:['2024-05-01',1],pinpoint:['2024-05-01',1],tango:['2024-10-08',1],zip:['2025-03-18',1],wordle:['2026-12-30',2020],connections:['2026-12-30',1298],travle:['2026-12-29',1476],krillion:['2026-12-30',168],noillirk:['2026-09-27',1]};
 const FAN_MODES={overwatchdle:['Classic','Ability','Quote','Emoji'],valdle:['Agent','Map','Rank','Ability','Weapon','Quote'],loldle:['Classic','Quote','Ability','Emoji','Splash'],pokedle:['Classic','Card','Description','Silhouette'],gamedle:['Classic','Cover','Artwork','Character','Guess']};
 export const evidenceLabel={screenshot:'Screenshot supplied',paste:'Pasted share text',import:'Browser import (unverified)',manual:'Self-reported text'};
 export const scoreHints={
@@ -27,9 +27,16 @@ export const scoreHints={
  loldle:'Use the completed results with named game modes and their attempt counts.',
  pokedle:'Use the completed share result and identify the game mode and number of guesses.',
  gamedle:'Use the completed share result and identify the mode and attempt count.',
+ noillirk:'Paste The Daily Climb share text with its daily number, altitude and seven colored squares, or screenshot the complete final report.',
+ perceptle:'Use the Daily completion screen with the puzzle number or date, final average out of 100 and all five rounds. Do not submit practice or Unlimited scores.',
+ redactle:'Paste the numbered final result showing guesses, accuracy and elapsed time, or the explicit give-up result.',
+ framed:'Use the Classic daily share result with the puzzle number and six colored squares, or the numbered final results panel with guesses.',
+ poople:'Use the final daily results panel with its puzzle number, completed move count and hints or shortest-path comparison if shown.',
+
 };
 function validDate(date){return /^\d{4}-\d{2}-\d{2}$/.test(date||'')&&Number.isFinite(Date.parse(date))&&new Date(date+'T00:00:00Z').toISOString().slice(0,10)===date}
-export function publisherToday(game,fallback,now=new Date()){const zone=LI.includes(game)?'America/Los_Angeles':game==='krillion'?'America/New_York':null;return zone?new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(now):fallback;}
+export const publisherZone=game=>LI.includes(game)?'America/Los_Angeles':game==='krillion'?'America/New_York':game==='noillirk'?'UTC':null;
+export function publisherToday(game,fallback,now=new Date()){const zone=publisherZone(game);return zone?new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(now):fallback;}
 export function expectedPuzzle(game,date){const a=ANCHORS[game];if(!a||!validDate(date))return null;const n=a[1]+Math.round((Date.parse(date)-Date.parse(a[0]))/86400000);return n>0?n:null}
 const noMatch=(code,message,extra={})=>({ok:false,code,message,...extra});
 const norm=raw=>String(raw||'').normalize('NFKC').replace(/[\uFE0E\uFE0F]/g,'').replace(/\r\n?/g,'\n').trim();
@@ -46,13 +53,15 @@ export function validateResult(game,raw,date,options={}){
  // Find the number adjacent to the correct title, never a random hash, streak, or URL.
  const p=new RegExp(name.source+'\\s*(?:#|No\\.?|Puzzle\\s*#|Daily Dive\\s*#)\\s*(\\d[\\d,]*)\\b','i').exec(s)
  ||(['wordle','cruxle'].includes(game)?new RegExp(name.source+'\\s+(\\d[\\d,]*)\\s+[1-6X]\\s*/\\s*6','i').exec(s):null)
+ ||(game==='noillirk'?s.match(/\b(?:The Daily Climb|Daily Climb)\s*[·|:]?\s*(?:No\.?|#)\s*(\d[\d,]*)\b/i):null)
+ ||(game==='contexto'?s.match(/\bcontexto(?:\.me)?\s*#\s*(\d[\d,]*)\b/i):null)
  ||(game==='krillion'?s.match(/\b(?:Daily Dive|Dive)\s*#\s*(\d[\d,]*)\b/i):null);
  const puzzle=p?Number(p[1].replaceAll(',','')):null;
  const declaredDate=dateIn(s);
  if(date&&declaredDate&&declaredDate!==date)return noMatch('wrong-date','The result is dated '+declaredDate+', not '+date+'. Choose the correct puzzle date.',{foundDate:declaredDate,expected});
  if(expected!=null&&puzzle!=null&&puzzle!==expected)return noMatch('wrong-puzzle','Puzzle #'+puzzle+' does not match '+date+' (expected #'+expected+'). Choose the correct date or submit the correct daily result.',{expected,puzzle});
  if(expected!=null&&puzzle==null)return noMatch('missing-puzzle','The daily puzzle number is missing. Include the game’s numbered result screen or share text.',{expected});
- if(/\b(?:practice mode|tutorial puzzle|unlimited mode|infinite mode|puffer party)\b/i.test(s))return noMatch('practice','This appears to be a practice or alternate game mode, not the daily puzzle.');
+ if(/\b(?:practice mode|tutorial puzzle|unlimited mode|infinite mode|puffer party|unlimited practice|endless mode|survival mode)\b/i.test(s))return noMatch('practice','This appears to be a practice or alternate game mode, not the daily puzzle.');
  const calendarChecked=!!date&&expected!=null&&puzzle===expected;
  const dateChecked=calendarChecked||!!date&&declaredDate===date;
  const make=(summary,outcome,details=[])=>({ok:true,result:{summary,puzzle,outcome,details,dateChecked,calendarChecked,expected,text:TITLE[game]+(puzzle!=null?' #'+puzzle:'')+'\n'+summary+(details.length?'\n'+details.join(' · '):'')+'\n'+(evidenceLabel[source]||evidenceLabel.manual)+' · '+(calendarChecked?'Puzzle number matches calendar':dateChecked?'Printed date matches selection':'Puzzle date not checked')+' (not publisher verified)'}});
@@ -110,6 +119,66 @@ export function validateResult(game,raw,date,options={}){
   return make(value+' points · Daily Dive complete','complete',icons?['7/7 prompts recorded']:['Rarity symbols not shown'])
  }
  if(game==='contexto'){if(fail.test(s))return make('Not solved','fail',flags(s,game)||[]);const n=s.match(/\b(?:in|with)\s+(\d{1,5})\s+guesses/i);if(n&&+n[1]>0&&(/\b(?:got it|solved|completed|finished)\b/i.test(s)))return make('Solved in '+n[1]+' guesses','win',flags(s,game)||[]);return bad('Include the completion message and guesses or the explicit gave-up result.')}
+
+ if(['noillirk','perceptle','redactle','framed','poople'].includes(game)&&puzzle==null&&!declaredDate)return bad('Include the daily puzzle number or printed date from the completed result.');
+ if(game==='noillirk'){
+  if(!/\bdaily climb\b/i.test(s)||/\b(?:classic|endless|multiplayer)\s+(?:climb|mode|result)\b/i.test(s))return bad('Choose the numbered Daily Climb, not Classic or Endless.');
+  const height=s.match(/\b(\d[\d,]*(?:\.\d+)?)\s*(km|m|metres?|meters?)\b/i);
+  const altitude=height?Number(height[1].replaceAll(',',''))*(height[2].toLowerCase()==='km'?1000:1):null;
+  const tiers={'🟨':100,'🟥':64,'🟧':32,'🟩':16,'🟦':8,'⬜':4,'⬛':0};
+  const row=s.split('\n').map(x=>x.replace(/\s/g,'')).find(x=>x&&[...x].every(c=>Object.hasOwn(tiers,c)));
+  const pts=s.match(/\b(\d{1,3})\s*(?:points|pts)\b/i);
+  if(altitude==null||altitude<0||altitude>14000)return bad('Include the Daily Climb altitude (0–14,000 m).');
+  if(row&&[...row].length!==7)return bad('The Daily Climb requires all seven results.');
+  if(!row&&!/\b(?:completed|finished|final results?|7\s*\/\s*7|share results?)\b/i.test(s))return bad('Include all seven colored squares or the complete report.');
+  const points=row?[...row].reduce((sum,c)=>sum+tiers[c],0):pts?+pts[1]:null;
+  if(points!=null&&(points>700||pts&&+pts[1]!==points||points===0&&altitude!==0||points===700&&altitude!==14000))return bad('The points and final climb results contradict each other.');
+  return make(altitude.toLocaleString('en-US')+' m climbed','complete',[...(points!=null?[points+' points']:[]),row?'7/7 prompts recorded':'Prompt squares not shown']);
+ }
+ if(game==='perceptle'){
+  if(/\b(?:unlimited|practice|survival|custom|chain)\s+(?:mode|result|score|run|round)\b/i.test(s))return bad('Only the Daily five-round result is supported.');
+  const overall=s.match(/\b(?:daily score|final score|overall score|average|total score|score)\s*[:=]?\s*(\d{1,3})(?:\s*\/\s*100|\s*%|\b)/i)||s.match(/\b(\d{1,3})\s*\/\s*100\b/);
+  if(!overall||+overall[1]>100)return bad('Include the final score out of 100.');
+  const rounds=['Count','Track','Angle','Tempo','Split'].map(k=>{const m=new RegExp('\\b'+k+'\\s*[:=]?\\s*(\\d{1,3})(?:\\s*/\\s*100|\\s*%|\\b)','i').exec(s);return m?{k,v:+m[1]}:null});
+  if(rounds.some(r=>r&&r.v>100))return bad('Round scores must be between 0 and 100.');
+  if(rounds.every(Boolean)){if(Math.round(rounds.reduce((sum,r)=>sum+r.v,0)/5)!==+overall[1])return bad('The five round scores do not match the final average.');}
+  else if(!/\b(?:daily complete|daily results?|final results?|completed|5\s*\/\s*5)\b/i.test(s))return bad('Include all five daily round scores or an explicit completed Daily result.');
+  return make(+overall[1]+'/100 · Daily complete','complete',rounds.filter(Boolean).map(r=>r.k+': '+r.v+'/100'));
+ }
+ if(game==='redactle'){
+  if(fail.test(s)){return make('Not solved','fail');}
+  const n=s.match(/\b(?:in|with)\s+(\d{1,5})\s+guesses?\b/i)||s.match(/\bguesses\s*:\s*(\d{1,5})\b/i);
+  if(!n||+n[1]<1||!/\b(?:solved|completed|you won|congratulations)\b/i.test(s))return bad('Include the final solved message with number of guesses.');
+  const acc=s.match(/\baccuracy(?:\s+of|\s*:)?\s*(\d{1,3}(?:\.\d+)?)\s*%/i);
+  if(acc&&+acc[1]>100)return bad('Accuracy cannot exceed 100%.');
+  const t=s.match(/\b(?:time(?:\s+of)?|elapsed)\s*[:=]?\s*(\d{1,3}:[0-5]\d(?::[0-5]\d)?)(?![:\d])/i);
+  return make('Solved in '+Number(n[1])+' guesses','win',[...(acc?[acc[1]+'% accuracy']:['Accuracy not shown']),...(t?['Time: '+t[1]]:['Time not shown'])]);
+ }
+ if(game==='framed'){
+  if(/\b(?:one frame|titleshot|poster)\b/i.test(s))return bad('Record the Classic six-frame daily game, not another Framed mode.');
+  const row=s.split('\n').map(x=>x.replace(/🎥|🎬|\s/g,'')).find(x=>x&&/^[🟥🟩⬛⬜🟨]+$/u.test(x));
+  if(row){const cells=[...row],win=cells.indexOf('🟩'),blank=c=>c==='⬛'||c==='⬜';
+   if(cells.length!==6||win>=0&&(cells.slice(0,win).some(blank)||cells.slice(win+1).some(c=>!blank(c))))return bad('The six frame squares contradict the final result.');
+   if(win>=0)return make('Solved in '+(win+1)+'/6 guesses','win',['Classic mode']);
+   if(cells.every(c=>c==='🟥'||c==='🟨'))return make('Not solved · 6 attempts','fail',['Classic mode']);
+   if(cells.every(c=>blank(c)||c==='🟥'||c==='🟨')&&fail.test(s))return make('Not solved · 6 attempts','fail',['Classic mode']);
+   return bad('The frame row does not show a completed game.');
+  }
+  const n=s.match(/\b([1-6X])\s*\/\s*6\b/i)||s.match(/\b(?:solved|guessed|got it)\s+in\s+(\d)\s+(?:guesses|attempts|frames)\b/i);
+  if(fail.test(s)||n?.[1]?.toUpperCase()==='X')return make('Not solved · 6 attempts','fail',['Classic mode']);
+  if(n&&+n[1]>=1&&+n[1]<=6)return make('Solved in '+n[1]+'/6 guesses','win',['Classic mode']);
+  return bad('Include six final share squares or a final attempt result.');
+ }
+ if(game==='poople'){
+  if(fail.test(s))return make('Not solved','fail');
+  const n=s.match(/\b(?:in|with|took(?: you)?|moves\s*:)\s*(\d{1,3})\s*(?:moves?|steps?)?\b/i)||s.match(/\b(\d{1,3})\s+(?:moves?|steps?)\b/i);
+  if(!n||+n[1]<1||!/\b(?:solved|completed|finished|you won|congratulations|you made it|reached poop)\b/i.test(s))return bad('Include the final completion panel with the number of moves.');
+  const shortest=s.match(/\b(?:shortest path|optimal)\s*(?:is|was|:)\s*(\d{1,3})\s*(?:moves|steps)?/i);
+  if(shortest&&(+shortest[1]<1||+shortest[1]>+n[1]))return bad('The optimal path cannot be longer than the recorded path.');
+  const h=s.match(/\b(\d+)\s+hints?\b/i);
+  return make('Solved in '+Number(n[1])+' moves','win',[...(shortest?['Shortest path: '+shortest[1]+' moves']:[]),...(h?[h[1]+' hints']:['Hints not shown'])]);
+ }
+
  if(FAN_MODES[game]){
   const modes=FAN_MODES[game];const entries=modes.flatMap(mode=>{const m=new RegExp('(?:^|\\n)[^\\n\\w]*'+mode+'\\s*:\\s*(\\d{1,3}|X)(?:\\s*\\/\\s*\\d+)?(?:\\s|$)','im').exec(s);return m?[mode+': '+(m[1]==='X'?'Not solved':Number(m[1])+' guesses')]:[]});
   if(entries.length&&/\b(?:completed|solved|finished|share results)\b/i.test(s)&&!entries.some(e=>/: 0 guesses$/.test(e)))return make('Daily mode results','complete',entries);

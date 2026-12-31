@@ -18,6 +18,11 @@ export const games = [
  {id:'loldle',name:'LoLdle',url:'https://loldle.net/',type:'Gaming',tags:['Gaming','Trivia','Deduction'],minutes:[2,5],description:'Identify League of Legends champions using their traits, quotes, abilities, or artwork.',symbol:'LoL',color:'#d6c1ed'},
  {id:'pokedle',name:'Pokédle',url:'https://www.pokedle.net/',type:'Gaming',tags:['Gaming','Trivia','Deduction'],minutes:[2,5],description:'Identify the daily Pokémon from clues, its card, Pokédex description, or silhouette.',aliases:['pokedle','pokemon'],symbol:'P',color:'#f8da87'},
  {id:'gamedle',name:'Gamedle',url:'https://www.gamedle.wtf/?lang=en',type:'Gaming',tags:['Gaming','Trivia','Visual'],minutes:[2,6],description:'Recognize video games by cover art, characters, screenshots, and other clues.',symbol:'G',color:'#b8d8fb'},
+ {id:'noillirk',name:'Noillirk',url:'https://playdaily.org/noillirk',type:'Trivia',tags:['Trivia','Survey','Timed'],minutes:[3,5],description:'Climb as high as you can by giving the most popular answers to seven daily survey questions.',symbol:'🎈',color:'#a4d8c6'},
+ {id:'perceptle',name:'Perceptle',url:'https://perceptle.io/',type:'Perception',tags:['Visual','Spatial','Timing'],minutes:[2,4],description:'Estimate dots, angles, trajectories, rhythm, and fractions in five short perception tests.',icon:'https://perceptle.io/favicon.ico',symbol:'◉',color:'#b2dded'},
+ {id:'redactle',name:'Redactle',url:'https://redactle.net/',type:'Words',tags:['Words','Trivia','Deduction'],minutes:[5,20],description:'Reveal words in a hidden Wikipedia article until you identify its title.',icon:'https://redactle.net/apple-touch-icon.png',symbol:'▤',color:'#efa5a3'},
+ {id:'framed',name:'Framed',url:'https://framed.wtf/',type:'Movies',tags:['Movies','Trivia','Visual'],minutes:[2,5],description:'Identify the film in six guesses or fewer from stills revealed one at a time.',icon:'https://framed.wtf/icons/apple-touch-icon.png',symbol:'🎬',color:'#f4c38b'},
+ {id:'poople',name:'Poople',url:'https://poople.io/',type:'Words',tags:['Words','Word Ladder','Logic'],minutes:[2,6],description:'Change one letter at a time to reach POOP from the daily starting word in as few moves as possible.',icon:'https://poople.io/PoopleStroke.png',symbol:'💩',color:'#c4dba1'},
 ];
 export const defaults=['cruxle','queens','wordle','travle','krillion','pinpoint','crossclimb','tango','zip'];
 
@@ -30,7 +35,9 @@ export const sourceFor=game=>{
  if(game.url.includes('nytimes.com/'))return nyt;
  if(game.id==='travle')return teuteuf;
  if(game.id==='worldle')return {...teuteuf,creator:undefined};
+ if(game.id==='noillirk')return {name:'Daily Games',url:'https://playdaily.org/',logo:'https://playdaily.org/favicon.ico?favicon.3f9pv84jv4h6n.ico',abbreviation:'DG'};
+ if(game.id==='perceptle')return {name:'Perceptle.io',url:'https://perceptle.io/about/',logo:game.icon,abbreviation:'P'};
  if(game.id==='krillion')return {name:'Independent · kp',url:'https://krillion.io/faq',creator:'kp'};
  // Use the game's actual domain instead of inventing a publisher for independent/fan games.
- return {name:new URL(game.url).hostname.replace(/^www\./,''),url:game.url};
+ return {name:new URL(game.url).hostname.replace(/^www\./,''),url:game.url,logo:['framed','redactle','poople'].includes(game.id)?game.icon:undefined};
 };

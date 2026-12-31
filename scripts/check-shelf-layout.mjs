@@ -6,6 +6,8 @@ import {createServer} from 'node:http';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {resolve,extname,join} from 'node:path';
+import {resultFixtures} from '../tests/library-fixtures.js';
+import {validateResult} from '../src/result-format.js';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const candidates=[process.env.CHROME_BIN,'google-chrome','google-chrome-stable','chromium','chromium-browser'].filter(Boolean);
 const chrome=candidates.find(bin=>spawnSync(bin,['--version'],{stdio:'ignore',timeout:5000}).status===0);
@@ -61,7 +63,114 @@ try{
  for(const width of [320,375,390,402,430,520,521,768,800,801,1000,1001,1024,1366])await load(4,width);
  for(const count of [1,2,3,5,7,9])await load(count,390);
  for(const count of [1,3,5,9])await load(count,768);
+
  console.log('Responsive shelf checks passed in isolated Chromium.');
+ // Full library workflow with local fake authenticated session + in-memory HTTP fixtures.
+ // The fetch mock intercepts ONLY the Supabase origin; no production scores, users or links are written.
+ const ids=Object.keys(resultFixtures);
+ const uid='00000000-0000-4000-8000-000000000001';
+ const mock=({ids,uid})=>{
+  if(location.hostname!=='127.0.0.1')return;
+  try{localStorage.removeItem('dgc-pending-v3');if(!new URLSearchParams(location.search).has('share'))sessionStorage.removeItem('dgc-qa');localStorage.setItem('dgc-shelf-v3',JSON.stringify(ids));}catch{}
+  const encode=x=>btoa(JSON.stringify(x)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+  const user={id:uid,aud:'authenticated',role:'authenticated',email:'qa@example.invalid',app_metadata:{provider:'google'},user_metadata:{name:'Mobile QA'},created_at:'2026-12-30T00:00:00Z'};
+  const jwt=encode({alg:'HS256',typ:'JWT'})+'.'+encode({sub:uid,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})+'.fake';
+  if(new URLSearchParams(location.search).has('share'))localStorage.removeItem('dgc-auth-v2');else localStorage.setItem('dgc-auth-v2',JSON.stringify({access_token:jwt,refresh_token:'test-only',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user}));
+  const initial=()=>({rows:[],profile:{user_id:uid,display_name:'Mobile QA',first_name:'',last_name:'',avatar:'',username_changed_at:null,username_history:[],time_zone:null},links:[]});
+  function get(){try{return JSON.parse(sessionStorage.getItem('dgc-qa'))||initial()}catch{return initial()}}
+  function save(state){sessionStorage.setItem('dgc-qa',JSON.stringify(state))}
+  const realFetch=window.fetch;
+  window.fetch=async(input,init)=>{
+   const url=new URL(typeof input==='string'?input:input.url||String(input),location.href);
+   if(!url.hostname.endsWith('.supabase.co'))return realFetch(input,init);
+   const state=get(),method=init?.method||input.method||'GET';
+   const body=init?.body?JSON.parse(init.body):null;
+   const json=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'content-type':'application/json'}});
+   const empty=()=>new Response(null,{status:204});
+   if(url.pathname.endsWith('/dgc_shelves'))return method==='GET'?json({game_ids:ids}):empty();
+   if(url.pathname.endsWith('/dgc_profiles')){
+    if(method==='GET')return json(state.profile);
+    state.profile={...state.profile,...body};save(state);return json(state.profile);
+   }
+   if(url.pathname.endsWith('/dgc_results')){
+    if(method==='GET')return json(state.rows);
+    if(method==='POST'){const row=Array.isArray(body)?body[0]:body;state.rows=state.rows.filter(x=>x.game_id!==row.game_id||x.played_on!==row.played_on);state.rows.push({...row,id:crypto.randomUUID(),created_at:new Date().toISOString()});save(state);return empty();}
+   }
+   if(url.pathname.endsWith('/dgc_shares'))return json(state.links);
+   if(url.pathname.endsWith('/dgc_is_admin'))return json(false);
+   if(url.pathname.endsWith('/dgc_observe_session'))return json(null);
+   if(url.pathname.endsWith('/dgc_create_share')){const token='qa-share-token';state.links.push({token,created_at:new Date().toISOString(),ids:body.p_ids});save(state);return json(token);}
+   if(url.pathname.endsWith('/dgc_read_share'))return json(state.rows.filter(row=>state.links.some(link=>link.token===body.p_token&&link.ids.includes(row.id))).map(row=>({...row,display_name:state.profile.display_name})));
+   if(url.pathname.endsWith('/dgc_daily_results_with_aliases'))return json(state.rows.filter(x=>x.visibility==='profile'));
+   if(url.pathname.endsWith('/auth/v1/user'))return json(user);
+   return json({message:'Unmocked QA request: '+url.pathname},400);
+  };
+ };
+ if(seed)await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:seed});
+ seed=(await send('Page.addScriptToEvaluateOnNewDocument',{source:'('+mock.toString()+')('+JSON.stringify({ids,uid})+')'})).identifier;
+ await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await send('Emulation.setTimezoneOverride',{timezoneId:'America/Denver'});
+ const qaUrl=base+'?library-qa=1';await send('Page.navigate',{url:qaUrl});
+ const waitFor=async(expression,label)=>{for(let i=0;i<120;i++){if(await evaluate(expression))return;await pause(75)}throw Error('QA timed out: '+label)};
+ const clickText=text=>evaluate('(()=>{const b=[...document.querySelectorAll("button")].find(x=>x.textContent.trim()==='+JSON.stringify(text)+'&&!x.disabled);if(!b)throw Error("missing "+'+JSON.stringify(text)+');b.click();return true})()');
+ await waitFor('document.querySelectorAll(".game-grid > .game-card").length === 24 && document.querySelector(".profile-button")','authenticated shelf');
+ await evaluate('document.querySelector(".library-launch").click()');
+ await waitFor('document.querySelectorAll(".library-tile").length===24','24 catalog tiles');
+ await clickText('Done');
+ for(const id of ids){
+  await evaluate('document.querySelector('+JSON.stringify('[data-game="'+id+'"] .play')+').click()');
+  await waitFor('document.querySelector(".game-workspace")','workspace '+id);
+  const launch=await evaluate('(()=>{const el=document.querySelector(".game-launch-link")||document.querySelector(".play-pane iframe");return {link:el?.href||el?.src,source:document.querySelector(".game-workspace .game-source")?.href}})()');
+  assert.match(launch.link,/^https:\/\//,id);assert.match(launch.source,/^https:\/\//,id);
+  await clickText('Record Score');
+  await waitFor('!!document.querySelector(".record-pane:not([hidden]) textarea")','record '+id);
+  const date=await evaluate('document.querySelector(".record-pane input[type=date]").value');
+  const raw=resultFixtures[id](date);const parsed=validateResult(id,raw,date,{source:'paste'});
+  assert.equal(parsed.ok,true,id);
+  // First verify an unfinished submission cannot enable save.
+  const paste=raw=>evaluate('(()=>{const t=document.querySelector(".record-pane textarea"),d=new DataTransfer();d.setData("text/plain",'+JSON.stringify(raw)+');t.dispatchEvent(new ClipboardEvent("paste",{clipboardData:d,bubbles:true,cancelable:true}));return true})()');
+  await paste('Blank board, not a final result');await waitFor('!!document.querySelector(".validation-status.failed")','reject '+id);
+  assert.ok(await evaluate('[...document.querySelectorAll(".record-pane button")].find(b=>b.textContent==="Save Result").disabled'),id);
+  await paste(raw);await waitFor('!!document.querySelector(".validation-status.matched")','recognize '+id);
+  const dims=await evaluate('(()=>{const el=document.querySelector(".game-workspace"),r=el.getBoundingClientRect();return {width:innerWidth,left:r.left,right:r.right,scroll:el.scrollWidth,client:el.clientWidth}})()');
+  assert.ok(dims.left>=-2&&dims.right<=dims.width+2&&dims.scroll<=dims.client+2,'mobile dialog overflow '+id);
+  await clickText('Save Result');
+  await waitFor('!document.querySelector(".game-workspace") && document.querySelector('+JSON.stringify('[data-game="'+id+'"].completed')+')','saved '+id);
+  const stored=await evaluate('JSON.parse(sessionStorage.getItem("dgc-qa")).rows.find(r=>r.game_id==='+JSON.stringify(id)+')');
+  assert.equal(stored.result,parsed.result.text,id);assert.equal(stored.visibility,'private',id);assert.equal(stored.played_on,date,id);
+  console.log('PASS MOBILE',id,'launch',launch.link,'paste / reject / save',date);
+ }
+
+ // Actual local OCR, not a mocked parser response. Redactle has no date anchor.
+ await evaluate('document.querySelector("[data-game=redactle] .play").click()');
+ await waitFor('!!document.querySelector(".game-workspace")','screenshot workspace');
+ await evaluate(`(async()=>{const c=document.createElement('canvas');c.width=1250;c.height=440;const x=c.getContext('2d');x.fillStyle='white';x.fillRect(0,0,c.width,c.height);x.fillStyle='black';x.font='48px Arial';['Redactle #1729','I solved Redactle in 36 guesses','accuracy: 75.0%','time: 00:08:30'].forEach((line,i)=>x.fillText(line,40,80+i*95));const blob=await new Promise(r=>c.toBlob(r,'image/png'));const d=new DataTransfer();d.items.add(new File([blob],'qa-result.png',{type:'image/png'}));const input=document.querySelector('.record-pane input[type=file]');input.files=d.files;input.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
+ let recognized=false;
+ for(let i=0;i<220;i++){if(await evaluate('!!document.querySelector(".validation-status.matched")')){recognized=true;break}if(await evaluate('!!document.querySelector(".validation-status.failed")'))break;await pause(250)}
+ assert.ok(recognized,'local OCR failed: '+await evaluate('document.querySelector(".record-pane")?.innerText'));
+ await clickText('Save Result');await waitFor('!document.querySelector(".game-workspace")','OCR saved');
+ assert.match(await evaluate('JSON.parse(sessionStorage.getItem("dgc-qa")).rows.find(r=>r.game_id==="redactle").result'),/Screenshot supplied/);
+ console.log('PASS MOBILE actual on-device OCR screenshot upload and saved evidence label');
+ await clickText('My Results');
+ await waitFor('document.querySelectorAll(".result-card").length>0','saved history');
+ const count=await evaluate('document.querySelectorAll(".result-card").length');
+ await evaluate('document.querySelector(".share-controls input").click()');
+ await clickText('Share '+count+' Results');
+ await waitFor('!!document.querySelector("input[aria-label=\\\"Public share link\\\"]")','share link');
+ const shared=await evaluate('JSON.parse(sessionStorage.getItem("dgc-qa")).links[0]');
+ assert.equal(shared.ids.length,count);
+ assert.equal(await evaluate('JSON.parse(sessionStorage.getItem("dgc-qa")).rows.length'),24);
+ await clickText('Edit Profile');
+ await waitFor('!!document.querySelector("select[aria-label=\\\"Time zone\\\"]")','device timezone choice');
+ assert.equal(await evaluate('document.querySelector("select[aria-label=\\\"Time zone\\\"]").value'),'');
+ await evaluate('(()=>{const s=document.querySelector("select[aria-label=\\\"Time zone\\\"]");s.value="Asia/Tokyo";s.dispatchEvent(new Event("change",{bubbles:true}));return true})()');
+ await clickText('Save Profile');
+ await waitFor('!document.querySelector(".modal")','profile save');
+ assert.equal(await evaluate('JSON.parse(sessionStorage.getItem("dgc-qa")).profile.time_zone'),'Asia/Tokyo');
+ const sharePage=base+'?share=qa-share-token';await send('Page.navigate',{url:sharePage});
+ await waitFor('document.querySelectorAll(".share-view .result-card").length==='+count,'public shared result viewer');
+ console.log('PASS authenticated mobile QA: 24 private results, selected share link and public viewer, synced timezone override (mock API, no production data).');
+
 }finally{
  try{ws?.close()}catch{};proc?.kill();await new Promise(r=>server.close(r));await pause(250);await rm(profile,{recursive:true,force:true}).catch(()=>{});
 }

@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {validateResult,expectedPuzzle,publisherToday} from '../src/result-format.js';
+import {calendarDate,activeZone,deviceZone,zoneChoices} from '../src/time-zone.js';
+import {resultFixtures} from './library-fixtures.js';
+const ids=[...readFileSync(new URL('../src/games.js',import.meta.url),'utf8').matchAll(/\{id:'([^']+)'/g)].map(m=>m[1]);
+const day='2026-12-30';
+test('all library titles have a score fixture; paste and screenshot evidence, invalid boards and wrong game rejected',()=>{
+ assert.equal(ids.length,24);assert.equal(new Set(ids).size,24);assert.deepEqual([...ids].sort(),Object.keys(resultFixtures).sort());
+ for(const id of ids){
+   const raw=resultFixtures[id](day);
+   for(const source of ['paste','screenshot']){
+     const r=validateResult(id,raw,day,{source,confidence:95});
+     assert.equal(r.ok,true,id+' '+JSON.stringify(r));assert.match(r.result.text,source==='paste'?/Pasted share text/:/Screenshot supplied/);
+   }
+   assert.equal(validateResult(id,raw,day,{source:'screenshot',confidence:20}).ok,false,id);
+   assert.equal(validateResult(id,'A blank puzzle board',day).ok,false,id);
+ }
+});
+test('new formats reject incomplete games, wrong day and contradictory scores',()=>{
+ assert.equal(expectedPuzzle('noillirk',day),95);
+ assert.equal(validateResult('noillirk','Noillirk 🎈 The Daily Climb · No. 94 · 7,063m\n🟨🟥🟧🟥🟨🟩🟥',day).code,'wrong-puzzle');
+ assert.equal(validateResult('noillirk','Noillirk The Daily Climb · No. 95 · 7,063m\n🟨🟥',day).ok,false);
+ assert.equal(validateResult('perceptle','Perceptle #166 Daily complete\nFinal score: 105/100',day).ok,false);
+ assert.equal(validateResult('perceptle','Perceptle #166 Final score: 90/100\nCount: 20\nTrack: 20\nAngle: 20\nTempo: 20\nSplit: 20',day).ok,false);
+ assert.equal(validateResult('redactle','Redactle #1729\n36 guesses',day).ok,false);
+ assert.equal(validateResult('redactle','I solved Redactle #1729 in 36 guesses with an accuracy of 101%',day).ok,false);
+ assert.equal(validateResult('framed','Framed #1755\n🎥 🟥 🟩 🟥 ⬛ ⬛ ⬛',day).ok,false);
+ assert.equal(validateResult('framed','Framed #1755\n🎥 🟥 🟥 🟥 🟥 🟥 🟥',day).result.outcome,'fail');
+ assert.equal(validateResult('poople','Poople #503 Completed in 4 moves\nShortest path: 5 moves',day).ok,false);
+ assert.equal(validateResult('poople','Poople #503 3 moves so far',day).ok,false);
+});
+test('device or manual zone respects local midnight, daylight saving, and independent publisher dates',()=>{
+ const now=new Date('2026-12-31T02:00:00Z');
+ assert.equal(calendarDate('America/Denver',now),'2026-12-30');
+ assert.equal(calendarDate('Asia/Tokyo',now),'2026-12-31');
+ assert.equal(calendarDate('America/Los_Angeles',new Date('2026-07-01T07:01:00Z')),'2026-07-01');
+ assert.equal(publisherToday('noillirk','2026-12-30',now),'2026-12-31');
+ assert.equal(publisherToday('queens','2026-12-31',now),'2026-12-30');
+ assert.equal(activeZone(null),deviceZone());assert.equal(activeZone('invalid'),deviceZone());
+ assert.ok(zoneChoices('America/Denver').includes('America/Denver'));
+});
