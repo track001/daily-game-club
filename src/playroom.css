@@ -51,7 +51,7 @@ select option{background:#293731;color:#fff3df}
 .game-card:nth-child(5n+5){border-radius:6px 18px 6px 18px}
 /* Card spans are desktop only. A span surviving on mobile creates implicit
    columns and narrows every card, especially shelves with 4 or 9 games. */
-@media(min-width:801px){
+@media(min-width:1001px){
  .game-grid{grid-template-columns:repeat(12,minmax(0,1fr))}
  .game-grid > .game-card{grid-column:span 4}
  .game-grid > .game-card:nth-child(5n+1){grid-column:span 7}
@@ -60,7 +60,7 @@ select option{background:#293731;color:#fff3df}
  .game-grid > .game-card:last-child:nth-child(5n+1),
  .game-grid > .game-card:last-child:nth-child(5n+3){grid-column:1/-1}
 }
-@media(min-width:521px) and (max-width:800px){
+@media(min-width:521px) and (max-width:1000px){
  .game-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .game-grid > .game-card{grid-column:auto}
  .game-grid > .game-card:last-child:nth-child(odd){grid-column:1/-1}
@@ -130,8 +130,9 @@ footer{background:#2b3731;border:1px solid #75836e;border-radius:24px 5px 24px 5
 .library-detail h3{color:#fff0d4}.library-detail p,.library-facts,.library-meta,.library-bottom{color:#e0e8d8}
 .beta-panel{background:#384a40;border:1px solid #768973;padding:14px;border-radius:7px;margin:12px 0}
 .beta-panel strong{color:#ffe0ad}.beta-actions{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.beta-actions a,.beta-actions button{min-height:44px}
+@media(max-width:1100px){.request-box{flex-direction:column;align-items:stretch}.request-buttons{width:100%;max-width:100%;flex:1 1 auto;min-width:0}.request-buttons button{min-width:0;flex:1 1 auto;white-space:normal}}
 @media(max-width:1000px){.hero{grid-template-columns:minmax(0,1.1fr) minmax(80px,.45fr) minmax(220px,.9fr);gap:20px}.hero h1{font-size:clamp(42px,6vw,65px)}.hero-mosaic{gap:8px}.mosaic-tile{font-size:clamp(30px,4.5vw,48px)}.game-card{padding:16px}}
-@media(max-width:800px){.hero{grid-template-columns:minmax(0,1fr) minmax(80px,.5fr);padding:24px;gap:15px}.hero h1{font-size:clamp(44px,8vw,69px)}.hero-mosaic{max-width:154px;justify-self:center}.rounds-board.shelf-progress{grid-column:1/-1;max-width:none;width:100%;margin:4px 0 0;padding:14px}.hero-copy>p:not(.date-kicker){margin:0}.game-grid{gap:15px}.game-card:nth-child(5n+1) .game-icon,.game-card:nth-child(5n+2) .game-icon{width:54px;height:54px}.game-card:nth-child(5n+1) .card-title h3,.game-card:nth-child(5n+2) .card-title h3{font-size:26px}.header-actions .plain{display:inline-flex;font-size:11px;padding:8px}}
+@media(max-width:1000px){.hero{grid-template-columns:minmax(0,1fr) minmax(80px,.5fr);padding:24px;gap:15px}.hero h1{font-size:clamp(44px,8vw,69px)}.hero-mosaic{max-width:154px;justify-self:center}.rounds-board.shelf-progress{grid-column:1/-1;max-width:none;width:100%;margin:4px 0 0;padding:14px}.hero-copy>p:not(.date-kicker){margin:0}.game-grid{gap:15px}.game-card:nth-child(5n+1) .game-icon,.game-card:nth-child(5n+2) .game-icon{width:54px;height:54px}.game-card:nth-child(5n+1) .card-title h3,.game-card:nth-child(5n+2) .card-title h3{font-size:26px}.header-actions .plain{display:inline-flex;font-size:11px;padding:8px}}
 @media(max-width:520px){header{padding:12px;gap:6px;flex-wrap:wrap}.brand{font-size:17px;gap:7px}.brand img{width:35px;height:35px}.header-actions{margin-left:auto;gap:6px}.hero{margin:12px 12px 0;padding:20px 15px 15px;border-radius:6px 30px 6px 6px;grid-template-columns:minmax(0,1fr) 94px;gap:12px;min-height:0}.hero .date-kicker{font-size:10px;letter-spacing:.03em}.hero h1{font-size:clamp(43px,11.2vw,57px);margin:8px 0 9px}.hero-copy>p:not(.date-kicker){font-size:13px;line-height:1.4}.hero-mosaic{width:91px;gap:6px;transform:rotate(-9deg);margin:0}.mosaic-tile{font-size:26px;box-shadow:0 5px 0 #151a168f,0 7px 12px #151a164f;animation-name:gentle-small}.rounds-board.shelf-progress{margin-top:6px;padding:12px 13px;border-radius:15px 4px 15px 4px}.rounds-board .progress-heading strong{font-size:15px}.game-grid{grid-template-columns:minmax(0,1fr);gap:14px}.game-grid > .game-card{grid-column:1/-1;width:100%;min-width:0;padding:15px}.game-card p{max-width:none}.game-card:nth-child(5n+2) .card-top .game-icon{border-radius:50%}.game-card .card-top{display:grid;grid-template-columns:48px minmax(0,1fr) 44px;min-height:52px;gap:10px;align-items:center}
  .game-card .card-top .game-icon{width:48px;height:48px;min-width:0}
  .game-card .card-top .favorite{width:44px;height:44px;min-width:44px;min-height:44px}

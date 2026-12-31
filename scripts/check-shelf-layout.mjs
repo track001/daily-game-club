@@ -49,16 +49,16 @@ try{
   await evaluate('document.fonts.ready.then(()=>true)');
   const metric=await evaluate(`(()=>{const g=document.querySelector('.game-grid'),gbox=g.getBoundingClientRect();
    const cards=[...g.querySelectorAll(':scope > .game-card')].map(c=>{const r=c.getBoundingClientRect(),title=c.querySelector('h3'),t=title.getBoundingClientRect(),s=getComputedStyle(title),lh=parseFloat(s.lineHeight)||parseFloat(s.fontSize)*1.2;return {name:title.textContent.trim(),left:r.left,right:r.right,width:r.width,top:r.top,titleLines:Math.round(t.height/lh),innerOverflow:c.scrollWidth>c.clientWidth+2}});
-   return {viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,gridLeft:gbox.left,gridRight:gbox.right,gridWidth:gbox.width,columns:getComputedStyle(g).gridTemplateColumns.split(/\\s+/).length,cards}})()`);
+   return {viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,gridLeft:gbox.left,gridRight:gbox.right,gridWidth:gbox.width,columns:getComputedStyle(g).gridTemplateColumns.split(/\\s+/).length,cards,overflow:[...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth+2).slice(0,12).map(el=>({class:el.className?.baseVal||el.className,right:el.getBoundingClientRect().right}))}})()`);
   assert.ok(metric.documentWidth<=metric.viewport+2,'page overflow '+width+' / '+count+' '+JSON.stringify(metric));
-  assert.equal(metric.columns,width<=520?1:width<=800?2:12,'implicit columns at '+width+' / '+count);
+  assert.equal(metric.columns,width<=520?1:width<=1000?2:12,'implicit columns at '+width+' / '+count);
   for(const c of metric.cards){
    assert.ok(c.left>=metric.gridLeft-2&&c.right<=metric.gridRight+2,'card outside shelf '+c.name);
    if(width<=520){assert.ok(Math.abs(c.width-metric.gridWidth)<2,'card not full width '+width+' / '+count+' '+JSON.stringify(c));assert.equal(c.titleLines,1,'unnecessary title wrapping '+width+' / '+c.name);assert.ok(!c.innerOverflow,'card content overflow '+c.name)}
   }
   console.log('PASS', width+'px', count+' games', metric.columns+' columns', 'card widths '+metric.cards.map(c=>Math.round(c.width)).join(', '));
  }
- for(const width of [320,375,390,402,430,520,521,768,800,801,1024,1366])await load(4,width);
+ for(const width of [320,375,390,402,430,520,521,768,800,801,1000,1001,1024,1366])await load(4,width);
  for(const count of [1,2,3,5,7,9])await load(count,390);
  for(const count of [1,3,5,9])await load(count,768);
  console.log('Responsive shelf checks passed in isolated Chromium.');
