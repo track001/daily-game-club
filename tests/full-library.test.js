@@ -32,6 +32,10 @@ test('new formats reject incomplete games, wrong day and contradictory scores',(
  assert.equal(validateResult('framed','FRAMED #1755\nNot solved in 6 guesses',day,{source:'screenshot'}).result.outcome,'fail');
  assert.equal(validateResult('poople','Poople #503 Completed in 4 moves\nShortest path: 5 moves',day).ok,false);
  assert.equal(validateResult('poople','Poople #503 3 moves so far',day).ok,false);
+ // Observed complete Poople #504 result panel on Dec 31. Native Copy results returned an error.
+ const poople=validateResult('poople','Poople 💩 #504\nCongratulations!\nYou used 8 moves.\nThe best solution was 6 moves.','2026-12-31',{source:'screenshot'});
+ assert.equal(poople.ok,true);assert.equal(poople.result.summary,'Solved in 8 moves');assert.ok(poople.result.details.includes('Shortest path: 6 moves'));assert.equal(poople.result.puzzle,504);
+ assert.equal(validateResult('poople','Poople #504\nCongratulations!\nYou used 5 moves.\nThe best solution was 6 moves.','2026-12-31').ok,false);
  // Real publisher terminal panels observed Dec 31. No answer or clipboard content stored.
  assert.equal(validateResult('contexto','Contexto 12/31/2026\nYou gave up in 0 guesses.','2026-12-31',{source:'screenshot'}).result.outcome,'fail');
  assert.equal(validateResult('redactle','You gave up on Redactle #1730','2026-12-31',{source:'screenshot'}).result.outcome,'fail');

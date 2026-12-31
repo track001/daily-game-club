@@ -54,7 +54,7 @@ The library now includes 24 titles, including [Noillirk](https://playdaily.org/n
 - Perceptle.io: [Daily scoring](https://perceptle.io/) out of 100, five skill scores when present, final Daily result only. This is the URL submitted; the exact share text and loading behavior need a live completion sample.
 - Redactle: numbered solved/gave-up results, guesses, accuracy, and time when present. [Official game](https://redactle.net/).
 - Framed: six-square Classic daily result, win/loss and attempt count. [Official instructions](https://framed.wtf/instructions).
-- Poople: [official daily word ladder](https://poople.io/), final moves, shortest path and hints when present. Exact native share text needs a live completion sample.
+- Poople: [official daily word ladder](https://poople.io/), final moves, shortest path and hints when present. Live Dec 31 completion (#504) showed “You used 8 moves” and “The best solution was 6 moves”; these terminal fields are supported. Copy results reported an error in the test browser; native clipboard transfer remains unverified.
 
 Apply `supabase/game-club-time-zone.sql` after the profile schema. Automatically follow the operating system's time zone by default, or choose an IANA time zone in Edit Profile to sync across devices. Time-zone overrides are private. Daylight saving is handled by the browser. The daily shelf uses the current puzzle day per game when the publisher release zone is known, instead of assuming every game resets at the player's midnight. History and shared results remain indexed by puzzle date, not by the viewer's local date; changing the time zone never changes old records.
 

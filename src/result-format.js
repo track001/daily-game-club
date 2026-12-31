@@ -56,6 +56,7 @@ export function validateResult(game,raw,date,options={}){
  ||(['wordle','cruxle'].includes(game)?new RegExp(name.source+'\\s+(\\d[\\d,]*)\\s+[1-6X]\\s*/\\s*6','i').exec(s):null)
  ||(game==='noillirk'?s.match(/\b(?:The Daily Climb|Daily Climb)\s*[·|:]?\s*(?:No\.?|#)\s*(\d[\d,]*)\b/i):null)
  ||(game==='contexto'?s.match(/\bcontexto(?:\.me)?\s*#\s*(\d[\d,]*)\b/i):null)
+ ||(game==='poople'?s.match(/\bPoople\s*(?:💩\s*)?#\s*(\d[\d,]*)\b/iu):null)
  ||(game==='krillion'?s.match(/\b(?:Daily Dive|Dive)\s*#\s*(\d[\d,]*)\b/i):null);
  const puzzle=p?Number(p[1].replaceAll(',','')):null;
  const declaredDate=dateIn(s);
@@ -181,9 +182,9 @@ export function validateResult(game,raw,date,options={}){
  }
  if(game==='poople'){
   if(fail.test(s))return make('Not solved','fail');
-  const n=s.match(/\b(?:in|with|took(?: you)?|moves\s*:)\s*(\d{1,3})\s*(?:moves?|steps?)?\b/i)||s.match(/\b(\d{1,3})\s+(?:moves?|steps?)\b/i);
+  const n=s.match(/\byou used\s+(\d{1,3})\s+(?:moves?|steps?)\b/i)||s.match(/\b(?:in|with|took(?: you)?|moves\s*:)\s*(\d{1,3})\s*(?:moves?|steps?)?\b/i)||s.match(/\b(\d{1,3})\s+(?:moves?|steps?)\b/i);
   if(!n||+n[1]<1||!/\b(?:solved|completed|finished|you won|congratulations|you made it|reached poop)\b/i.test(s))return bad('Include the final completion panel with the number of moves.');
-  const shortest=s.match(/\b(?:shortest path|optimal)\s*(?:is|was|:)\s*(\d{1,3})\s*(?:moves|steps)?/i);
+  const shortest=s.match(/\b(?:shortest path|optimal(?: path)?|best solution)\s*(?:is|was|:)\s*(\d{1,3})\s*(?:moves|steps)?/i);
   if(shortest&&(+shortest[1]<1||+shortest[1]>+n[1]))return bad('The optimal path cannot be longer than the recorded path.');
   const h=s.match(/\b(\d+)\s+hints?\b/i);
   return make('Solved in '+Number(n[1])+' moves','win',[...(shortest?['Shortest path: '+shortest[1]+' moves']:[]),...(h?[h[1]+' hints']:['Hints not shown'])]);
