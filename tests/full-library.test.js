@@ -7,7 +7,7 @@ import {resultFixtures} from './library-fixtures.js';
 const ids=[...readFileSync(new URL('../src/games.js',import.meta.url),'utf8').matchAll(/\{id:'([^']+)'/g)].map(m=>m[1]);
 const day='2026-12-30';
 test('all library titles have a score fixture; paste and screenshot evidence, invalid boards and wrong game rejected',()=>{
- assert.equal(ids.length,24);assert.equal(new Set(ids).size,24);assert.deepEqual([...ids].sort(),Object.keys(resultFixtures).sort());
+ assert.equal(ids.length,25);assert.equal(new Set(ids).size,25);assert.deepEqual([...ids].sort(),Object.keys(resultFixtures).sort());
  for(const id of ids){
    const raw=resultFixtures[id](day);
    for(const source of ['paste','screenshot']){
@@ -32,6 +32,13 @@ test('new formats reject incomplete games, wrong day and contradictory scores',(
  assert.equal(validateResult('framed','FRAMED #1755\nNot solved in 6 guesses',day,{source:'screenshot'}).result.outcome,'fail');
  assert.equal(validateResult('poople','Poople #503 Completed in 4 moves\nShortest path: 5 moves',day).ok,false);
  assert.equal(validateResult('poople','Poople #503 3 moves so far',day).ok,false);
+ // Real publisher terminal panels observed Dec 31. No answer or clipboard content stored.
+ assert.equal(validateResult('contexto','Contexto 12/31/2026\nYou gave up in 0 guesses.','2026-12-31',{source:'screenshot'}).result.outcome,'fail');
+ assert.equal(validateResult('redactle','You gave up on Redactle #1730','2026-12-31',{source:'screenshot'}).result.outcome,'fail');
+ assert.equal(validateResult('geoguessr','GeoGuessr Daily Challenge 2026-12-30\nFinal score: 25,001/25,000',day).ok,false);
+ assert.equal(validateResult('geoguessr','GeoGuessr Daily Challenge 2026-12-31\nFinal score: 18,500/25,000',day).code,'wrong-date');
+ assert.equal(validateResult('geoguessr','GeoGuessr Daily Challenge 2026-12-30\nFinal score: 18,500/25,000\n3/5 rounds',day).ok,false);
+
 });
 test('device or manual zone respects local midnight, daylight saving, and independent publisher dates',()=>{
  const now=new Date('2026-12-31T02:00:00Z');
@@ -44,10 +51,10 @@ test('device or manual zone respects local midnight, daylight saving, and indepe
  assert.ok(zoneChoices('America/Denver').includes('America/Denver'));
 });
 
-test('all 24 game destinations and publisher labels use the same HTTPS playable URL',async()=>{
+test('all 25 game destinations and publisher labels use the same HTTPS playable URL',async()=>{
  const source=readFileSync(new URL('../src/games.js',import.meta.url),'utf8').replaceAll('import.meta.env.BASE_URL','"/daily-game-club/"');
  const {games,sourceFor}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
- assert.equal(games.length,24);
+ assert.equal(games.length,25);
  for(const game of games){
    const url=new URL(game.url);
    assert.equal(url.protocol,'https:',game.id);

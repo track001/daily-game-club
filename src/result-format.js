@@ -1,7 +1,7 @@
 // Local evidence checks, not publisher authentication. Calendar anchors are documented in README.
 // Never store puzzle answers, picture contents, or unrelated page text.
-const NAMES={cruxle:/\bcruxle\b/i,wordle:/\bwordle\b/i,worldle:/\bworldle\b/i,travle:/\btravle\b/i,queens:/\bqueens\b/i,crossclimb:/\bcrossclimb\b/i,pinpoint:/\bpinpoint\b/i,tango:/\btango\b/i,zip:/\bzip\b/i,connections:/\bconnections\b/i,mini:/\b(?:the mini|mini crossword)\b/i,contexto:/\bcontexto\b/i,krillion:/\bkrillion\b/i,overwatchdle:/\b(?:overwatchdle|owdle)\b/i,valdle:/\b(?:valdle|valorantdle)\b/i,chessle:/\b(?:chessle|chessdle)\b/i,loldle:/\bloldle\b/i,pokedle:/\bpok[eé]dle\b/i,gamedle:/\bgamedle\b/i,noillirk:/\bnoillirk\b/i,perceptle:/\bperceptle\b/i,redactle:/\bredactle\b/i,framed:/\bframed\b/i,poople:/\bpoople\b/i};
-const TITLE={cruxle:'Cruxle',wordle:'Wordle',worldle:'Worldle',travle:'Travle',queens:'Queens',crossclimb:'Crossclimb',pinpoint:'Pinpoint',tango:'Tango',zip:'Zip',connections:'Connections',mini:'The Mini',contexto:'Contexto',krillion:'Krillion',overwatchdle:'Overwatchdle',valdle:'Valdle',chessle:'Chessle',loldle:'LoLdle',pokedle:'Pokédle',gamedle:'Gamedle',noillirk:'Noillirk',perceptle:'Perceptle',redactle:'Redactle',framed:'Framed',poople:'Poople'};
+const NAMES={geoguessr:/\bgeoguessr\b/i,cruxle:/\bcruxle\b/i,wordle:/\bwordle\b/i,worldle:/\bworldle\b/i,travle:/\btravle\b/i,queens:/\bqueens\b/i,crossclimb:/\bcrossclimb\b/i,pinpoint:/\bpinpoint\b/i,tango:/\btango\b/i,zip:/\bzip\b/i,connections:/\bconnections\b/i,mini:/\b(?:the mini|mini crossword)\b/i,contexto:/\bcontexto\b/i,krillion:/\bkrillion\b/i,overwatchdle:/\b(?:overwatchdle|owdle)\b/i,valdle:/\b(?:valdle|valorantdle)\b/i,chessle:/\b(?:chessle|chessdle)\b/i,loldle:/\bloldle\b/i,pokedle:/\bpok[eé]dle\b/i,gamedle:/\bgamedle\b/i,noillirk:/\bnoillirk\b/i,perceptle:/\bperceptle\b/i,redactle:/\bredactle\b/i,framed:/\bframed\b/i,poople:/\bpoople\b/i};
+const TITLE={geoguessr:'GeoGuessr Daily Challenge',cruxle:'Cruxle',wordle:'Wordle',worldle:'Worldle',travle:'Travle',queens:'Queens',crossclimb:'Crossclimb',pinpoint:'Pinpoint',tango:'Tango',zip:'Zip',connections:'Connections',mini:'The Mini',contexto:'Contexto',krillion:'Krillion',overwatchdle:'Overwatchdle',valdle:'Valdle',chessle:'Chessle',loldle:'LoLdle',pokedle:'Pokédle',gamedle:'Gamedle',noillirk:'Noillirk',perceptle:'Perceptle',redactle:'Redactle',framed:'Framed',poople:'Poople'};
 const LI=['queens','crossclimb','pinpoint','tango','zip'];
 const TIMED=['queens','crossclimb','tango','zip','mini'];
 const ANCHORS={queens:['2024-05-01',1],crossclimb:['2024-05-01',1],pinpoint:['2024-05-01',1],tango:['2024-10-08',1],zip:['2025-03-18',1],wordle:['2026-12-30',2020],connections:['2026-12-30',1298],travle:['2026-12-29',1476],krillion:['2026-12-30',168],noillirk:['2026-09-27',1]};
@@ -20,7 +20,7 @@ export const scoreHints={
  mini:'Use the dated Mini completion screen showing the elapsed time, not a filled crossword.',
  travle:'Use the numbered daily share result showing extra guesses (+0, +1, etc.) or an explicit failure.',
  krillion:'Use the numbered Daily Dive results with total points and all seven rarity symbols when available.',
- contexto:'Use the numbered completion screen showing guesses and hints, or an explicit gave-up result.',
+ contexto:'Use the dated or numbered completion screen showing guesses and hints, or an explicit gave-up result.',
  chessle:'Include the daily puzzle number, Normal or Expert mode, and the attempt result (including X/6).',
  overwatchdle:'Use the completed share result and identify the game mode and number of guesses.',
  valdle:'Use the completed share result and identify the game mode and number of guesses.',
@@ -31,6 +31,7 @@ export const scoreHints={
  perceptle:'Use the Daily completion screen with the puzzle number or date, final average out of 100 and all five rounds. Do not submit practice or Unlimited scores.',
  redactle:'Paste the numbered final result showing guesses, accuracy and elapsed time, or the explicit give-up result.',
  framed:'Use the Classic daily share result with the puzzle number and six colored squares, or the numbered final results panel with guesses.',
+ geoguessr:'Complete all five Daily Challenge locations. Screenshot the dated final score, paste a dated summary, or type GeoGuessr Daily Challenge followed by the date and total score (e.g. 18,500/25,000). Separate free publisher account required.',
  poople:'Use the final daily results panel with its puzzle number, completed move count and hints or shortest-path comparison if shown.',
 
 };
@@ -117,6 +118,15 @@ export function validateResult(game,raw,date,options={}){
   if(icons&&([...icons].length!==7||[...icons].reduce((sum,c)=>sum+tiers[c],0)!==value))return bad('The seven rarity symbols and total points do not agree.');
   if(!icons&&!/\b(?:completed|finished|dive complete|final results?|share results?|share score|7\s*\/\s*7)\b/i.test(s))return bad('Include the complete seven-symbol share result or final points panel.');
   return make(value+' points · Daily Dive complete','complete',icons?['7/7 prompts recorded']:['Rarity symbols not shown'])
+ }
+ if(game==='geoguessr'){
+  if(!/\bdaily challenge\b/i.test(s)||!declaredDate)return bad('Include GeoGuessr Daily Challenge and its printed date (YYYY-MM-DD).');
+  const points=s.match(/\b(\d[\d,]{0,5})\s*\/\s*25,?000\b/i)||s.match(/\b(?:total|final)\s+(?:score|points)\s*:?\s*(\d[\d,]{0,5})\s*(?:points|pts)?\b/i);
+  const total=points?Number(points[1].replaceAll(',','')):NaN;
+  if(!Number.isInteger(total)||total<0||total>25000||/\b(?:[1-4]\s*\/\s*5\s*rounds?|rounds?\s*[1-4]\s*\/\s*5)\b/i.test(s))return bad('Include the completed five-round total from 0 to 25,000 points.');
+  const rounds=[...s.matchAll(/\b(?:R|Round\s+)([1-5])\s*:\s*(\d[\d,]{0,5})\s*(?:points|pts)?\b/gi)];
+  if(rounds.some(r=>+r[2].replaceAll(',','')>5000)||rounds.length===5&&(new Set(rounds.map(r=>r[1])).size!==5||rounds.reduce((sum,r)=>sum+Number(r[2].replaceAll(',','')),0)!==total))return bad('Round scores do not match the total.');
+  return make(total.toLocaleString('en-US')+'/25,000 · Daily Challenge complete','complete',rounds.length===5?['5 round scores included']:[]);
  }
  if(game==='contexto'){if(fail.test(s))return make('Not solved','fail',flags(s,game)||[]);const n=s.match(/\b(?:in|with)\s+(\d{1,5})\s+guesses/i);if(n&&+n[1]>0&&(/\b(?:got it|solved|completed|finished)\b/i.test(s)))return make('Solved in '+n[1]+' guesses','win',flags(s,game)||[]);return bad('Include the completion message and guesses or the explicit gave-up result.')}
 

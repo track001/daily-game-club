@@ -22,6 +22,7 @@ export const games = [
  {id:'perceptle',name:'Perceptle',url:'https://perceptle.io/',type:'Perception',tags:['Visual','Spatial','Timing'],minutes:[2,4],description:'Estimate dots, angles, trajectories, rhythm, and fractions in five short perception tests.',icon:'https://perceptle.io/icons/apple-touch-icon.png',symbol:'◉',color:'#b2dded'},
  {id:'redactle',name:'Redactle',url:'https://redactle.net/',type:'Words',tags:['Words','Trivia','Deduction'],minutes:[5,20],description:'Reveal words in a hidden Wikipedia article until you identify its title.',icon:'https://redactle.net/apple-touch-icon.png',symbol:'▤',color:'#efa5a3'},
  {id:'framed',name:'Framed',url:'https://framed.wtf/',type:'Movies',tags:['Movies','Trivia','Visual'],minutes:[2,5],description:'Identify the film in six guesses or fewer from stills revealed one at a time.',icon:'https://framed.wtf/icons/apple-touch-icon.png',symbol:'🎬',color:'#f4c38b'},
+ {id:'geoguessr',name:'GeoGuessr Daily Challenge',url:'https://www.geoguessr.com/daily-challenges',type:'Geography',tags:['Geography','Visual','Deduction'],minutes:[5,15],description:'Explore five real-world locations and pinpoint them on the map. Free daily challenge; a separate GeoGuessr account is required.',icon:'https://www.geoguessr.com/favicon.ico',symbol:'🌍',color:'#f3a2a7'},
  {id:'poople',name:'Poople',url:'https://poople.io/',type:'Words',tags:['Words','Word Ladder','Logic'],minutes:[2,6],description:'Change one letter at a time to reach POOP from the daily starting word in as few moves as possible.',icon:'https://poople.io/PoopleStroke.png',symbol:'💩',color:'#c4dba1'},
 ];
 
@@ -37,6 +38,7 @@ const publisherFor=game=>{
  if(game.id==='worldle')return {...teuteuf,creator:undefined};
  if(game.id==='noillirk')return {name:'Daily Games',logo:'https://playdaily.org/favicon.ico?favicon.3f9pv84jv4h6n.ico',abbreviation:'DG'};
  if(game.id==='perceptle')return {name:'Perceptle.io',logo:game.icon,abbreviation:'P'};
+ if(game.id==='geoguessr')return {name:'GeoGuessr',logo:game.icon,abbreviation:'GG'};
  if(game.id==='krillion')return {name:'Independent · kp',creator:'kp'};
  // Use the game's actual domain instead of inventing a publisher for independent/fan games.
  return {name:new URL(game.url).hostname.replace(/^www\./,''),logo:['framed','redactle','poople'].includes(game.id)?game.icon:undefined};

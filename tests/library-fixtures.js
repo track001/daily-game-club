@@ -25,5 +25,6 @@ export const resultFixtures={
  perceptle:d=>'Perceptle #166 '+d+'\nDaily complete\nFinal score: 80/100\nCount: 80\nTrack: 90\nAngle: 75\nTempo: 70\nSplit: 85',
  redactle:d=>'I solved Redactle #1729 in 36 guesses with an accuracy of 75.0% and a time of 00:08:30.',
  framed:d=>'Framed #1755\n🎥 🟥 🟩 ⬛ ⬛ ⬛ ⬛\nhttps://framed.wtf',
+ geoguessr:d=>'GeoGuessr Daily Challenge '+d+'\nFinal score: 18,500/25,000\n5/5 rounds',
  poople:d=>'Poople #503\nCompleted in 6 moves\nShortest path: 5 moves\n0 hints',
 };
