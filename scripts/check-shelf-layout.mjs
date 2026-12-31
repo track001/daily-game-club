@@ -102,7 +102,10 @@ try{
    if(url.pathname.endsWith('/dgc_create_share')){const token='qa-share-token';state.links.push({token,created_at:new Date().toISOString(),ids:body.p_ids});save(state);return json(token);}
    if(url.pathname.endsWith('/dgc_read_share'))return json(state.rows.filter(row=>state.links.some(link=>link.token===body.p_token&&link.ids.includes(row.id))).map(row=>({...row,display_name:state.profile.display_name})));
    if(url.pathname.endsWith('/dgc_daily_results_with_aliases'))return json(state.rows.filter(x=>x.visibility==='profile'));
-   if(url.pathname.endsWith('/dgc_social_state'))return json({code:'00000000-0000-4000-9100-000000000001',discoverable:false,friends:[{id:'friend-qa',name:'Puzzle Pal',status:'accepted'}],people:[]});
+   if(url.pathname.endsWith('/dgc_social_state')){const friends=state.friends||[{id:'friend-qa',name:'Puzzle Pal',status:'accepted'},{id:'decline-qa',name:'Decline QA',status:'incoming'},{id:'accept-qa',name:'Accept QA',status:'incoming'}];return json({code:'00000000-0000-4000-9100-000000000001',short_code:'ABCDEF123456',friend_count:friends.filter(p=>p.status==='accepted').length,discoverable:false,friends,people:[],shared:state.direct||[],blocked:[]});}
+   if(url.pathname.endsWith('/dgc_friend_action')){const friends=state.friends||[{id:'friend-qa',name:'Puzzle Pal',status:'accepted'},{id:'decline-qa',name:'Decline QA',status:'incoming'},{id:'accept-qa',name:'Accept QA',status:'incoming'}];state.friends=body.p_action==='accept'?friends.map(p=>p.id===body.p_target?{...p,status:'accepted'}:p):friends.filter(p=>p.id!==body.p_target);save(state);return json(null);}
+   if(url.pathname.endsWith('/dgc_player_profile'))return json({id:body.p_target||'friend-qa',name:body.p_target===uid?'Mobile QA':'Puzzle Pal',status:body.p_target===uid?'self':'accepted',games:['wordle','framed'],friend_count:2,mutuals:[{id:'other-qa',name:'Shared Pal'}],friends:[{id:uid,name:'Mobile QA'}]});
+   if(url.pathname.endsWith('/dgc_share_with_friend')){state.direct=body.p_ids.map(id=>({recipient:body.p_recipient,name:'Puzzle Pal',result_id:id,game_id:'wordle',played_on:'2026-12-30'}));save(state);return json(body.p_ids.length);}
    if(url.pathname.endsWith('/dgc_social_results')) {
     const matches=state.rows.filter(r=>r.played_on===body.p_day);
     const own=matches.map(r=>({...r,display_name:'Mobile QA'}));
@@ -163,7 +166,11 @@ try{
  await waitFor('document.querySelectorAll(".result-card").length>0','saved history');
  const count=await evaluate('document.querySelectorAll(".result-card").length');
  await evaluate('document.querySelector(".share-controls input").click()');
- await clickText('Share '+count+' Results');
+ await evaluate('(()=>{const s=document.querySelector(".direct-share-controls select");s.value="friend-qa";s.dispatchEvent(new Event("change",{bubbles:true}));return true})()');
+ await clickText('Share with Friend');
+ await waitFor('JSON.parse(sessionStorage.getItem("dgc-qa")).direct?.length>0','direct share');
+ await evaluate('document.querySelector(".share-controls input").click()');
+ await clickText('Create Public Link');
  await waitFor('!!document.querySelector("input[aria-label=\\\"Public share link\\\"]")','share link');
  const shared=await evaluate('JSON.parse(sessionStorage.getItem("dgc-qa")).links[0]');
  assert.equal(shared.ids.length,count);
@@ -188,8 +195,17 @@ try{
  await waitFor('document.querySelector(".comparison-card")','friends comparison');
  const compareMetric=await evaluate('(()=>{const p=document.querySelector(".comparison-pair"),r=p.getBoundingClientRect();return {width:innerWidth,left:r.left,right:r.right,cols:getComputedStyle(p).gridTemplateColumns.split(/\\s+/).length,scroll:document.documentElement.scrollWidth}})()');
  assert.equal(compareMetric.cols,2);assert.ok(compareMetric.right<=compareMetric.width+2&&compareMetric.scroll<=compareMetric.width+2);
- await clickText('Friends');
- await waitFor('!!document.querySelector(".friend-panel input[readonly]")','friend invite');
+ await evaluate('document.querySelector(".social-nav button:last-child").click()');
+ await waitFor('!!document.querySelector(".friend-requests")','incoming requests');
+ await clickText('Decline');await waitFor('!document.querySelector(".friend-requests").innerText.includes("Decline QA")','decline request');
+ await clickText('Accept');await waitFor('document.querySelector(".friends-overview .friend-count-number").textContent==="2"','accept count');
+ await clickText('+ Add Friends');await waitFor('!!document.querySelector(".invite-qr")','local QR');
+ assert.match(await evaluate('document.querySelector(".invite-text-code strong").textContent'),/ABCD.*EF12.*3456/);
+ await clickText('My Profile');await waitFor('!!document.querySelector(".player-preview .player-counts")','player profile');
+ assert.match(await evaluate('document.querySelector(".player-preview").innerText'),/On the daily shelf/);
+ assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+2'));
+ console.log('PASS friend requests: decline, accept, updated count, QR, short code, direct share and profile');
+
  console.log('PASS mobile scores: visually structured result, evidence disclosure, two-column friend comparison, personal invite');
  const sharePage=base+'?share=qa-share-token';await send('Page.navigate',{url:sharePage});
  await waitFor('document.querySelectorAll(".share-view .result-card").length==='+count,'public shared result viewer');
