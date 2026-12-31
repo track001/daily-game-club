@@ -148,3 +148,16 @@ footer{background:#2b3731;border:1px solid #75836e;border-radius:24px 5px 24px 5
 @media(max-width:360px){.game-grid > .game-card{padding:13px}.game-card .card-top{grid-template-columns:44px minmax(0,1fr) 44px;gap:8px}.game-card .card-top .game-icon{width:44px;height:44px}.game-card .card-foot .play{font-size:13px}.brand{font-size:16px}.header-actions .plain{padding:7px 6px}.google{font-size:10px}.hero{grid-template-columns:minmax(0,1fr) 78px}.hero-mosaic{width:76px}.mosaic-tile{font-size:22px}.hero h1{font-size:40px}.section-head h2{font-size:25px}}
 @keyframes gentle-small{50%{transform:translateY(-5px)}}
 @media(prefers-reduced-motion:reduce){.mosaic-tile{animation:none!important}.game-card:hover,.game-card:focus-within{transform:none}}
+
+/* Optional, private username cooldown details; never crowd the main profile. */
+.username-cooldown{margin:-2px 0 13px;padding:8px 11px;border:1px solid #64796a;border-radius:8px;background:#304138;color:#e1e9d6;font-size:12px}
+.username-cooldown summary{cursor:pointer;min-height:28px;display:flex;align-items:center;gap:7px;list-style:none}
+.username-cooldown summary::-webkit-details-marker{display:none}
+.username-cooldown summary::before{content:'›';color:#cfddbe;font-size:16px;line-height:1}
+.username-cooldown[open] summary::before{transform:rotate(90deg)}
+.username-cooldown summary>span{flex:1;min-width:0}
+.username-cooldown summary small{font-size:11px;font-weight:600;flex-shrink:0;white-space:nowrap}
+.cooldown-remaining{color:#f0ce9b}.cooldown-ready{color:#cae6ad}
+.cooldown-details{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;padding:10px 0 2px;border-top:1px solid #637668;margin-top:5px;color:#d6dfce}
+.cooldown-details time{font-weight:600;text-align:right;overflow-wrap:anywhere;color:#fff0d4}
+@media(max-width:360px){.cooldown-details{grid-template-columns:1fr;gap:3px}.cooldown-details time{text-align:left;margin-bottom:7px}}

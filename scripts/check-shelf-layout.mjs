@@ -76,7 +76,7 @@ try{
   const user={id:uid,aud:'authenticated',role:'authenticated',email:'qa@example.invalid',app_metadata:{provider:'google'},user_metadata:{name:'Mobile QA'},created_at:'2026-12-30T00:00:00Z'};
   const jwt=encode({alg:'HS256',typ:'JWT'})+'.'+encode({sub:uid,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})+'.fake';
   if(new URLSearchParams(location.search).has('share'))localStorage.removeItem('dgc-auth-v2');else localStorage.setItem('dgc-auth-v2',JSON.stringify({access_token:jwt,refresh_token:'test-only',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user}));
-  const initial=()=>({rows:[],profile:{user_id:uid,display_name:'Mobile QA',first_name:'',last_name:'',avatar:'',username_changed_at:null,username_history:[],time_zone:null},links:[]});
+  const initial=()=>({rows:[],profile:{user_id:uid,display_name:'Mobile QA',first_name:'',last_name:'',avatar:'',username_changed_at:new Date(Date.now()-18*86400000-60000).toISOString(),username_history:[],time_zone:null},links:[]});
   function get(){try{return JSON.parse(sessionStorage.getItem('dgc-qa'))||initial()}catch{return initial()}}
   function save(state){sessionStorage.setItem('dgc-qa',JSON.stringify(state))}
   const realFetch=window.fetch;
@@ -164,6 +164,11 @@ try{
  await waitFor('!!document.querySelector("select[aria-label=\\\"Time zone\\\"]")','device timezone choice');
  assert.equal(await evaluate('document.querySelector("select[aria-label=\\\"Time zone\\\"]").value'),'');
  await evaluate('(()=>{const s=document.querySelector("select[aria-label=\\\"Time zone\\\"]");s.value="Asia/Tokyo";s.dispatchEvent(new Event("change",{bubbles:true}));return true})()');
+ assert.equal(await evaluate('document.querySelector(".username-cooldown summary small").textContent'),'12 days left');
+ assert.ok(await evaluate('!document.querySelector(".username-cooldown").open && document.querySelector(".modal input[required]").disabled'));
+ await evaluate('document.querySelector(".username-cooldown summary").click()');
+ await waitFor('document.querySelector(".username-cooldown").open && document.querySelectorAll(".cooldown-details time").length===2','username date details');
+ console.log('PASS username cooldown: optional dates, 12-day countdown, server-controlled timestamp, locked input');
  await clickText('Save Profile');
  await waitFor('!document.querySelector(".modal")','profile save');
  assert.equal(await evaluate('JSON.parse(sessionStorage.getItem("dgc-qa")).profile.time_zone'),'Asia/Tokyo');
