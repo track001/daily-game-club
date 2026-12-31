@@ -14,7 +14,7 @@ export default function GameWorkspace({game,initialScore='',existingResult='',in
  const [linkStatus,setLinkStatus]=useState('');
  const hostname=new URL(game.url).hostname;
  const appleLinkedIn=appleMobile()&&(hostname==='linkedin.com'||hostname.endsWith('.linkedin.com'));
- const [showScore,setShowScore]=useState(()=>canShare&&visibilityFor(initialDate||puzzleToday)==='profile');
+ const [visibility,setVisibility]=useState(()=>canShare&&['profile','friends'].includes(visibilityFor(initialDate||puzzleToday))?visibilityFor(initialDate||puzzleToday):'private');
  const abort=useRef(null),box=useRef(null),input=useRef(null),gameLink=useRef(null),mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;abort.current?.abort()}},[]);
  function changeMode(next){setMode(next);box.current?.scrollTo(0,0)}
@@ -46,7 +46,7 @@ export default function GameWorkspace({game,initialScore='',existingResult='',in
   if(navigator.clipboard?.read){const items=await navigator.clipboard.read();for(const item of items){const type=item.types.find(t=>t.startsWith('image/'));if(type){await scan(await item.getType(type));return}}for(const item of items){if(item.types.includes('text/plain')){const raw=await (await item.getType('text/plain')).text();update(raw,'paste',null,true);return}}}
   const raw=await navigator.clipboard.readText();update(raw,'paste',null,true)
  }catch{input.current?.focus();setError('Use your device’s Paste command in the field for text, or Choose Screenshot for a photo.')} }
- async function submit(e){e.preventDefault();if(!date||!score.trim()||!parsed||busy||saving)return;const fresh=validateResult(game.id,score,date,{source,confidence});if(!fresh.ok){check(score);return}setSaving(true);setError('');try{const err=await onSave(fresh.result.text,date,canShare&&showScore?'profile':'private');if(err)setError(err);else clearGameReturn()}catch(e){setError(e.message||'Could not save result. Try again.')}finally{if(mounted.current)setSaving(false)}}
+ async function submit(e){e.preventDefault();if(!date||!score.trim()||!parsed||busy||saving)return;const fresh=validateResult(game.id,score,date,{source,confidence});if(!fresh.ok){check(score);return}setSaving(true);setError('');try{const err=await onSave(fresh.result.text,date,canShare?visibility:'private');if(err)setError(err);else clearGameReturn()}catch(e){setError(e.message||'Could not save result. Try again.')}finally{if(mounted.current)setSaving(false)}}
  return <div className="modal-backdrop" onClick={()=>{if(!saving)onClose()}}><section ref={box} className="modal game-modal game-workspace" role="dialog" aria-modal="true" aria-label={game.name} onClick={e=>e.stopPropagation()}>
   <div className="workspace-top"><button className="close" onClick={onClose} disabled={saving} aria-label="Close game">×</button>{heading}<nav className="workspace-tabs" aria-label="Game workspace"><button className={mode==='play'?'current':''} onClick={()=>changeMode('play')}>Play Game</button><button className={mode==='record'?'current':''} onClick={()=>changeMode('record')}>Record Score</button></nav></div>
   <div hidden={mode!=='play'} className="play-pane">
@@ -60,7 +60,7 @@ export default function GameWorkspace({game,initialScore='',existingResult='',in
   <div hidden={mode!=='record'} className="record-pane">
    <form onSubmit={submit}>
     <div className="score-instructions"><strong>Record your final result</strong><p>{scoreHints[game.id]}</p></div>
-    <label>Puzzle date<input type="date" max={puzzleToday} required value={date} onChange={e=>{const d=e.target.value;setDate(d);setShowScore(canShare&&visibilityFor(d)==='profile');if(status&&score.trim())check(score,source,confidence,d);else{setParsed(null);setStatus(null)}}}/></label>
+    <label>Puzzle date<input type="date" max={puzzleToday} required value={date} onChange={e=>{const d=e.target.value;setDate(d);setVisibility(canShare&&['profile','friends'].includes(visibilityFor(d))?visibilityFor(d):'private');if(status&&score.trim())check(score,source,confidence,d);else{setParsed(null);setStatus(null)}}}/></label>
     {expectedPuzzle(game.id,date)!=null&&<small className="expected-puzzle">Expected puzzle #{expectedPuzzle(game.id,date)} for {date}{publisherZone(game.id)?' · '+publisherZone(game.id).replaceAll('_',' '):''}</small>}
     {existingResult&&date===puzzleToday&&<details className="score-instructions"><summary>Previously saved result</summary><pre>{existingResult}</pre><p className="muted">Paste a new final result only if you need to replace this score.</p></details>}
     <div className="workspace-actions"><button className="primary" type="button" onClick={paste} disabled={busy}>Paste Result or Screenshot</button><label className="upload-score outline">Choose Screenshot<input type="file" accept="image/*" disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value='';scan(f)}}/></label></div>
@@ -70,7 +70,7 @@ export default function GameWorkspace({game,initialScore='',existingResult='',in
     {status==='failed'&&<div role="status" className="validation-status failed"><strong>Result not accepted</strong><p>{validationMessage||'Choose a clear screenshot of the game’s final results panel, or paste the original share text.'}</p><small>Only completed or explicitly failed results can be saved. A puzzle board or standalone answer is not enough.</small></div>}
     {error&&<p role="alert" className="validation-status failed">{error}</p>}
     <p className="muted">Screenshot recognition runs on your device. Only the interpreted score and evidence label are saved, not your image or puzzle answers.</p>
-    {canShare&&<label className="manual-check"><input type="checkbox" checked={showScore} onChange={e=>setShowScore(e.target.checked)}/> Display this score in Club Results</label>}{canShare&&<small className="muted">Displayed scores are visible to signed-in club members. Unchecked hides the score from Club Results; revoke any separate share links in My Results.</small>}<button className="primary" disabled={busy||saving||!parsed||!score.trim()}>{saving?'Saving…':'Save Result'}</button>
+    {canShare&&<label>Who can see this score?<select aria-label="Score visibility" value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="private">Only me</option><option value="friends">Accepted friends</option><option value="profile">All signed-in club members</option></select></label>}{canShare&&<small className="muted">Private by default. Existing share links are separate and can be revoked in My Results.</small>}<button className="primary" disabled={busy||saving||!parsed||!score.trim()}>{saving?'Saving…':'Save Result'}</button>
    </form>
   </div>
  </section></div>

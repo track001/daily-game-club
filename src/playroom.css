@@ -161,3 +161,50 @@ footer{background:#2b3731;border:1px solid #75836e;border-radius:24px 5px 24px 5
 .cooldown-details{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;padding:10px 0 2px;border-top:1px solid #637668;margin-top:5px;color:#d6dfce}
 .cooldown-details time{font-weight:600;text-align:right;overflow-wrap:anywhere;color:#fff0d4}
 @media(max-width:360px){.cooldown-details{grid-template-columns:1fr;gap:3px}.cooldown-details time{text-align:left;margin-bottom:7px}}
+
+/* A score is a little result ticket, with evidence tucked behind a detail disclosure. */
+.score-face{min-width:0;margin-top:9px;color:#fff1d8}
+.score-stamp{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px 14px;border-left:3px solid var(--score-color,#cbe6ac);border-radius:2px 11px 11px 2px;background:#28392f}
+.score-stamp small{color:#b9c8b7;font-size:11px;text-transform:uppercase;letter-spacing:.065em}
+.score-stamp strong{font-family:Georgia,serif;font-size:clamp(24px,5vw,38px);font-weight:600;line-height:1.03;overflow-wrap:anywhere;max-width:100%}
+.score-stamp>span{color:#e0e6d5;font-size:13px}
+.score-face.fail .score-stamp{border-color:#e3a6a1}
+.score-face.fail .score-stamp strong{color:#f0c2bc}
+.score-bits{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.score-bits span{background:#3e5247;border:1px solid #687c6b;padding:4px 7px;font-size:11px;border-radius:5px;overflow-wrap:anywhere;max-width:100%}
+.score-evidence{color:#c0cbb9;font-size:11px;margin-top:8px}
+.score-evidence summary{cursor:pointer;min-height:26px;line-height:26px}
+.score-evidence p{margin:4px 0;line-height:1.45;font-size:11px}
+.social-nav{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 20px}
+.social-nav button{max-width:100%;min-height:40px;padding:9px 13px;border-radius:8px;font-size:13px;font-weight:700}
+.social-nav .current{background:#cbe6ac;color:#25372b;border:1px solid #dcebc9}
+.club-score-group{margin:24px 0}
+.score-group-heading{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;background:none;border:0;padding:0 0 8px}
+.score-group-heading h3,.comparison-card h3,.friend-panel h3{font-family:Georgia,serif;font-size:23px;font-weight:600;margin:0;color:#ffe9c8}
+.club-score-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:10px}
+.social-score-card,.comparison-card,.friend-panel{min-width:0;border:1px solid #677c6a;background:#33463c;padding:14px;border-radius:15px 5px 15px 5px}
+.social-score-card{border-top:3px solid var(--score-color)}
+.social-score-head,.social-person{display:flex;align-items:center;gap:9px;min-width:0;flex-wrap:wrap}
+.social-score-head>div,.social-person>strong{flex:1;min-width:0;overflow-wrap:anywhere}
+.person-initial{display:grid;place-items:center;background:#e1bedc;color:#2b362c;font-weight:700;border-radius:50%;width:32px;height:32px;flex-shrink:0;font-size:14px}
+.add-friend{font-size:11px;padding:6px 8px}
+.friend-panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.friend-panel p{font-size:14px;color:#d3ddce}
+.friend-panel label{display:flex;flex-direction:column;gap:7px;font-size:13px;margin:12px 0 7px}
+.friend-panel input{width:100%;font-size:16px}
+.friend-panel form{padding-top:7px;margin-top:10px;border-top:1px solid #65796a}
+.social-person{padding:10px 0;border-bottom:1px solid #65796a}
+.social-person:last-of-type{margin-bottom:13px}
+.friend-actions{display:flex;flex-wrap:wrap;gap:5px}
+.friend-actions button,.social-person button{padding:7px 10px;font-size:12px;min-height:36px}
+.compare-picker{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:#f0e9d7;font-size:14px}
+.comparison-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr));gap:12px;margin:15px 0}
+.comparison-card h3{margin:0 0 12px}
+.comparison-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.comparison-cell{min-width:0;overflow-wrap:anywhere}
+.comparison-cell+.comparison-cell{border-left:1px solid #6b7f6e;padding-left:8px}
+.compare-name{font-size:12px;font-weight:700;color:#f9e3bf}
+.score-face.compact .score-stamp{padding:9px 8px}
+.score-face.compact .score-stamp strong{font-size:clamp(18px,4.8vw,28px)}
+.result-actions select,.shelf-visibility select{font-size:13px;max-width:100%;padding:7px}
+@media(max-width:520px){.club-score-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.club-score-grid:has(> :only-child){grid-template-columns:minmax(0,1fr)}.social-score-card{padding:10px}.social-score-head .add-friend{width:100%}.score-stamp{padding:10px}.score-stamp strong{font-size:clamp(21px,6vw,30px)}.social-score-head strong{font-size:13px}.friend-panels{grid-template-columns:1fr}}

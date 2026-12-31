@@ -102,6 +102,14 @@ try{
    if(url.pathname.endsWith('/dgc_create_share')){const token='qa-share-token';state.links.push({token,created_at:new Date().toISOString(),ids:body.p_ids});save(state);return json(token);}
    if(url.pathname.endsWith('/dgc_read_share'))return json(state.rows.filter(row=>state.links.some(link=>link.token===body.p_token&&link.ids.includes(row.id))).map(row=>({...row,display_name:state.profile.display_name})));
    if(url.pathname.endsWith('/dgc_daily_results_with_aliases'))return json(state.rows.filter(x=>x.visibility==='profile'));
+   if(url.pathname.endsWith('/dgc_social_state'))return json({code:'00000000-0000-4000-9100-000000000001',discoverable:false,friends:[{id:'friend-qa',name:'Puzzle Pal',status:'accepted'}],people:[]});
+   if(url.pathname.endsWith('/dgc_social_results')) {
+    const matches=state.rows.filter(r=>r.played_on===body.p_day);
+    const own=matches.map(r=>({...r,display_name:'Mobile QA'}));
+    const sample={id:'friend-wordle',user_id:'friend-qa',display_name:'Puzzle Pal',game_id:'wordle',played_on:body.p_day,result:'Wordle #2020\nSolved in 3/6 guesses\nPasted share text · Puzzle date not checked (not publisher verified)',visibility:'profile'};
+    return json(body.p_friends_only?[...own,sample]:[...own.filter(r=>r.visibility==='profile'),sample]);
+   }
+
    if(url.pathname.endsWith('/auth/v1/user'))return json(user);
    return json({message:'Unmocked QA request: '+url.pathname},400);
   };
@@ -172,6 +180,17 @@ try{
  await clickText('Save Profile');
  await waitFor('!document.querySelector(".modal")','profile save');
  assert.equal(await evaluate('JSON.parse(sessionStorage.getItem("dgc-qa")).profile.time_zone'),'Asia/Tokyo');
+ await clickText('Club Results');
+ await waitFor('document.querySelector(".social-score-card")','club score ticket');
+ assert.equal(await evaluate('document.querySelector(".social-score-card .score-stamp strong").textContent'),'3/6');
+ assert.ok(await evaluate('!document.querySelector(".social-score-card .score-evidence").open'));
+ await clickText('Compare with friends');
+ await waitFor('document.querySelector(".comparison-card")','friends comparison');
+ const compareMetric=await evaluate('(()=>{const p=document.querySelector(".comparison-pair"),r=p.getBoundingClientRect();return {width:innerWidth,left:r.left,right:r.right,cols:getComputedStyle(p).gridTemplateColumns.split(/\\s+/).length,scroll:document.documentElement.scrollWidth}})()');
+ assert.equal(compareMetric.cols,2);assert.ok(compareMetric.right<=compareMetric.width+2&&compareMetric.scroll<=compareMetric.width+2);
+ await clickText('Friends');
+ await waitFor('!!document.querySelector(".friend-panel input[readonly]")','friend invite');
+ console.log('PASS mobile scores: visually structured result, evidence disclosure, two-column friend comparison, personal invite');
  const sharePage=base+'?share=qa-share-token';await send('Page.navigate',{url:sharePage});
  await waitFor('document.querySelectorAll(".share-view .result-card").length==='+count,'public shared result viewer');
  console.log('PASS authenticated mobile QA: 24 private results, selected share link and public viewer, synced timezone override (mock API, no production data).');
