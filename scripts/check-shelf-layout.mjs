@@ -73,7 +73,7 @@ try{
  const uid='00000000-0000-4000-8000-000000000001';
  const mock=({ids,uid})=>{
   if(location.hostname!=='127.0.0.1')return;
-  const inviteQA=new URLSearchParams(location.search).get('qa-invite');const inviteToken='00000000-0000-4000-9100-000000000099';
+  const inviteQA=new URLSearchParams(location.search).get('qa-invite');const auditQA=new URLSearchParams(location.search).has('qa-audit');const inviteToken='00000000-0000-4000-9100-000000000099';
   try{localStorage.removeItem('dgc-pending-v3');if(!new URLSearchParams(location.search).has('share'))sessionStorage.removeItem('dgc-qa');localStorage.setItem('dgc-shelf-v3',JSON.stringify(ids));if(inviteQA==='new'){localStorage.removeItem('dgc-shelf-v4:'+uid);sessionStorage.setItem('dgc-awaiting-invite',inviteToken);sessionStorage.setItem('dgc-accepting-invite',inviteToken)}else{sessionStorage.removeItem('dgc-awaiting-invite');sessionStorage.removeItem('dgc-accepting-invite')}}catch{}
   const encode=x=>btoa(JSON.stringify(x)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
   const user={id:uid,aud:'authenticated',role:'authenticated',email:'qa@example.invalid',app_metadata:{provider:'google'},user_metadata:{name:'Mobile QA'},created_at:'2026-12-30T00:00:00Z'};
@@ -100,7 +100,12 @@ try{
     if(method==='POST'){const row=Array.isArray(body)?body[0]:body;state.rows=state.rows.filter(x=>x.game_id!==row.game_id||x.played_on!==row.played_on);state.rows.push({...row,id:crypto.randomUUID(),created_at:new Date().toISOString()});save(state);return empty();}
    }
    if(url.pathname.endsWith('/dgc_shares'))return json(state.links);
-   if(url.pathname.endsWith('/dgc_is_admin'))return json(false);
+   if(url.pathname.endsWith('/dgc_is_admin'))return json(auditQA);
+   if(url.pathname.endsWith('/dgc_requests')||url.pathname.endsWith('/dgc_request_replies'))return json([]);
+   if(url.pathname.endsWith('/dgc_admin_audit_context'))return auditQA?json([
+     {id:2,user_id:uid,event_type:'dgc_results insert',event_at:new Date().toISOString(),actor_name:'Mobile QA',username:'Mobile QA',email:'qa@example.invalid',game_id:'framed',puzzle_date:'2026-12-31',session_ip:'2001:db8:1234:5678:90ab:cdef:1234:5678',device:'iPhone',browser:'Safari',time_zone:'America/Denver'},
+     {id:1,user_id:'00000000-0000-4000-8000-000000000002',event_type:'Game Club session observed',event_at:new Date(Date.now()-60000).toISOString(),username:'Other player',email:'other@example.invalid',session_ip:null}
+   ]):json({message:'Administrator access required',code:'42501'},403);
    if(url.pathname.endsWith('/dgc_observe_session'))return json(null);
    if(url.pathname.endsWith('/dgc_create_share')){const token='qa-share-token';state.links.push({token,created_at:new Date().toISOString(),ids:body.p_ids});save(state);return json(token);}
    if(url.pathname.endsWith('/dgc_read_share'))return json(state.rows.filter(row=>state.links.some(link=>link.token===body.p_token&&link.ids.includes(row.id))).map(row=>({...row,display_name:state.profile.display_name})));
@@ -269,6 +274,21 @@ try{
 
 
  console.log('PASS QR/link consent: signed-in direct accept, new profile saved only once, automatic post-sign-in acceptance, zero default favorites');
+ 
+ // Admin-only readable audit cards, exact filters and mobile overflow checks.
+ await send('Page.navigate',{url:base+'?qa-audit=1'});
+ await waitFor('Array.from(document.querySelectorAll("button")).some(b=>b.textContent.trim()==="Developer Console")','admin console');
+ await clickText('Developer Console');
+ await clickText('Security & Audit');
+ await waitFor('document.querySelectorAll(".audit-card").length===2','audit cards');
+ assert.ok(await evaluate('document.querySelector(".audit-card").innerText.includes("Saved a game result") && document.querySelector(".audit-card").innerText.includes("Mobile QA") && document.querySelector(".audit-card").innerText.includes("Framed") && document.querySelector(".audit-card").innerText.includes("Safari") && document.querySelector(".audit-card").innerText.includes("2001:db8")'));
+ assert.ok(await evaluate('document.querySelectorAll(".audit-card")[1].innerText.includes("Not available") && document.querySelectorAll(".audit-card")[1].innerText.includes("Not collected")'));
+ assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+2 && Array.from(document.querySelectorAll(".audit-card")).every(c=>c.scrollWidth<=c.clientWidth+2)'),'audit mobile overflow');
+ await evaluate(`(()=>{const input=document.querySelector('input[aria-label="Search audit log"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'Other player');input.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
+ await waitFor('document.querySelectorAll(".audit-card").length===1 && document.querySelector(".audit-card").innerText.includes("Other player")','audit search');
+ await evaluate(`(()=>{const input=document.querySelector('input[aria-label="Search audit log"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'');input.dispatchEvent(new Event('input',{bubbles:true}));const select=document.querySelector('select[aria-label="Filter audit activity"]');select.value='Results';select.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
+ await waitFor('document.querySelectorAll(".audit-card").length===1 && document.querySelector(".audit-card").innerText.includes("Saved a game result")','audit action filter');
+ console.log('PASS 390px admin audit: user, action, game, IPv6 and device, missing context, search and filter');
  
  // Independent, read-only live publisher reachability audit. Four fresh tabs at a time,
  // no credentials, puzzle submissions, anti-bot bypass, or extraction of puzzle answers.
