@@ -13,11 +13,12 @@ try{
  // excluded from this functional check. Separate security audit observes ads.
  await context.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url());
-  if(![origin,gameOrigin].includes(u.origin))return route.abort();
+  if(u.protocol!=='https:'||/(^|\.)(?:doubleclick\.net|googleadservices\.com|googlesyndication\.com|front-flint\.com)$/.test(u.hostname))return route.abort();
   if(req.isNavigationRequest()){
+   if(![origin,gameOrigin].includes(u.origin))return route.abort();
    try{
     const res=await route.fetch({maxRedirects:0,timeout:15000});
-    try{if(res.status()>=300&&res.status()<400)return route.abort();await route.fulfill({response:res})}
+    try{if(res.status()>=300&&res.status()<400){console.log('Navigation redirect guarded:',u.origin,res.status());return route.abort()}console.log('Navigation HTTP:',u.origin,res.status());await route.fulfill({response:res})}
     finally{await res.dispose()}
    }catch{await route.abort().catch(()=>{})}
   }else await route.continue();
@@ -31,7 +32,7 @@ try{
  await context.addInitScript(()=>{
   if(location.origin!=='https://play.1gdata.com')return;
   const report=s=>{if(typeof s==='string')void window.dgcTestShareSample(s)};
-  try{const clip=Object.getPrototypeOf(navigator.clipboard),original=clip.writeText;if(original)clip.writeText=function(s){report(s);return original.call(this,s)}}catch{}
+  try{const clip=Object.getPrototypeOf(navigator.clipboard),original=clip.writeText;if(original)clip.writeText=function(s){report(s);return original.call(this,s)};const write=clip.write;if(write)clip.write=function(items){for(const item of items)if(item.types.includes('text/plain'))void item.getType('text/plain').then(b=>b.text()).then(report).catch(()=>{});return write.call(this,items)}}catch{}
   try{const proto=Object.getPrototypeOf(navigator),original=proto.share;if(original)proto.share=function(data){report(data?.text);return original.call(this,data)}}catch{}
   const copy=Document.prototype.execCommand;
   Document.prototype.execCommand=function(name,...args){
@@ -52,6 +53,7 @@ try{
   if(frame&&await frame.getByRole('button',{name:'Enter',exact:true}).count())break;
   await new Promise(r=>setTimeout(r,300));
  }
+ console.log('Observed frame origins:',JSON.stringify(page.frames().map(f=>{try{return new URL(f.url()).origin}catch{return 'unavailable'}})));
  assert.ok(frame,'Dordle game frame unavailable');
  await frame.getByRole('button',{name:'Enter',exact:true}).waitFor({timeout:20000});
  const close=frame.getByRole('button',{name:'Close',exact:true});
@@ -64,7 +66,8 @@ try{
   for(const key of word.toUpperCase())await frame.getByRole('button',{name:key,exact:true}).click({timeout:3500});
   await frame.getByRole('button',{name:'Enter',exact:true}).click({timeout:3500});
   guesses++;
-  await frame.locator('body').getByText(new RegExp((7-guesses)+' guesses? left|out of guesses|you win|both words|daily complete','i')).first().waitFor({timeout:2500}).catch(()=>{});
+  await new Promise(r=>setTimeout(r,500));
+  await frame.locator('body').getByText(new RegExp((7-guesses)+' guesses? left|out of guesses|you win|daily complete','i')).first().waitFor({timeout:2500}).catch(()=>{});
   const share=frame.getByRole('button',{name:'Share',exact:true});
   if(await share.isVisible())break;
  }
