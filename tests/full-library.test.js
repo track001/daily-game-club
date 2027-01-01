@@ -7,7 +7,7 @@ import {resultFixtures} from './library-fixtures.js';
 const ids=[...readFileSync(new URL('../src/games.js',import.meta.url),'utf8').matchAll(/\{id:'([^']+)'/g)].map(m=>m[1]);
 const day='2026-12-30';
 test('all library titles have a score fixture; paste and screenshot evidence, invalid boards and wrong game rejected',()=>{
- assert.equal(ids.length,25);assert.equal(new Set(ids).size,25);assert.deepEqual([...ids].sort(),Object.keys(resultFixtures).sort());
+ assert.equal(ids.length,26);assert.equal(new Set(ids).size,26);assert.deepEqual([...ids].sort(),Object.keys(resultFixtures).sort());
  for(const id of ids){
    const raw=resultFixtures[id](day);
    for(const source of ['paste','screenshot']){
@@ -55,10 +55,10 @@ test('device or manual zone respects local midnight, daylight saving, and indepe
  assert.ok(zoneChoices('America/Denver').includes('America/Denver'));
 });
 
-test('all 25 game destinations and publisher labels use the same HTTPS playable URL',async()=>{
+test('all 26 game destinations and publisher labels use the same HTTPS playable URL',async()=>{
  const source=readFileSync(new URL('../src/games.js',import.meta.url),'utf8').replaceAll('import.meta.env.BASE_URL','"/daily-game-club/"');
  const {games,sourceFor}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
- assert.equal(games.length,25);
+ assert.equal(games.length,26);
  for(const game of games){
    const url=new URL(game.url);
    assert.equal(url.protocol,'https:',game.id);

@@ -141,11 +141,11 @@ try{
  const qaUrl=base+'?library-qa=1';await send('Page.navigate',{url:qaUrl});
  const waitFor=async(expression,label)=>{for(let i=0;i<120;i++){if(await evaluate('Boolean('+expression+')'))return;await pause(75)}throw Error('QA timed out: '+label)};
  const clickText=text=>evaluate('(()=>{const b=[...document.querySelectorAll("button")].find(x=>x.textContent.trim()==='+JSON.stringify(text)+'&&!x.disabled);if(!b)throw Error("missing "+'+JSON.stringify(text)+');b.click();return true})()');
- await waitFor('document.querySelectorAll(".game-grid > .game-card").length === 25 && document.querySelector(".profile-button")','authenticated shelf');
+ await waitFor('document.querySelectorAll(".game-grid > .game-card").length === '+ids.length+' && document.querySelector(".profile-button")','authenticated shelf');
  await evaluate('document.querySelector(".library-launch").click()');
- await waitFor('document.querySelectorAll(".library-tile").length===25','25 catalog tiles');
+ await waitFor('document.querySelectorAll(".library-tile").length==='+ids.length,ids.length+' catalog tiles');
  const libraryLinks=await evaluate('Array.from(document.querySelectorAll(".library-tile")).map(el=>({id:el.dataset.libraryGame,title:el.querySelector(".library-game-link")?.href,source:el.querySelector(".game-source")?.href}))');
- assert.equal(libraryLinks.length,25);
+ assert.equal(libraryLinks.length,ids.length);
  for(const link of libraryLinks){
   if(Object.hasOwn(pausedGames,link.id)){assert.equal(link.title,undefined);assert.equal(link.source,undefined);continue}
   assert.match(link.title,/^https:\/\//,link.id);assert.equal(link.source,link.title,link.id+' library title and source are identical');
@@ -209,7 +209,7 @@ try{
  await waitFor('!!document.querySelector("input[aria-label=\\\"Public share link\\\"]")','share link');
  const shared=await evaluate('JSON.parse(sessionStorage.getItem("dgc-qa")).links[0]');
  assert.equal(shared.ids.length,count);
- assert.equal(await evaluate('JSON.parse(sessionStorage.getItem("dgc-qa")).rows.length'),25);
+ assert.equal(await evaluate('JSON.parse(sessionStorage.getItem("dgc-qa")).rows.length'),ids.length);
  assert.ok(await evaluate('!Array.from(document.querySelectorAll("a[href]")).some(a=>a.hostname==="worldle.teuteuf.fr")'));
  await clickText('Edit Profile');
  await waitFor('!!document.querySelector("select[aria-label=\\\"Time zone\\\"]")','device timezone choice');
@@ -269,7 +269,7 @@ try{
  console.log('PASS mobile scores: visually structured result, evidence disclosure, two-column friend comparison, personal invite');
  const sharePage=base+'?share=qa-share-token';await send('Page.navigate',{url:sharePage});
  await waitFor('document.querySelectorAll(".share-view .result-card").length==='+count,'public shared result viewer');
- console.log('PASS authenticated mobile QA: 25 private results, selected share link and public viewer, synced timezone override (mock API, no production data).');
+ console.log('PASS authenticated mobile QA: '+ids.length+' private results, selected share link and public viewer, synced timezone override (mock API, no production data).');
  const inviteToken='00000000-0000-4000-9100-000000000099';
  await send('Page.navigate',{url:base+'?qa-invite=existing&friend='+inviteToken});
  await waitFor('Array.from(document.querySelectorAll("button")).some(b=>b.textContent.trim()==="Accept Invite")','signed-in personal invite');
