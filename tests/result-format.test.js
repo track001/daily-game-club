@@ -84,3 +84,16 @@ test('Dordle supports daily two-board results and rejects practice and contradic
  for(const raw of ['Free Dordle 1234 5&6/7','Dordle #1234 5&6/7','Daily Dordle 1234 8&6/7','Daily Dordle 1234 6/7','Daily Dordle 1234 4&4/7','Daily Dordle 1234 2&3/7\n🟩🟩🟩🟩🟩 ⬜⬜⬜⬜⬜'])assert.equal(check('dordle',raw).ok,false,raw);
  assert.equal(check('dordle','Daily Dordle 1234 4&6/7\n2026-12-29').code,'wrong-date');
 });
+
+test('Dordle.io daily result panel and paired grid, including failure',()=>{
+ const prefix='Dordle Unlimited\nDaily #1803\nOut of guesses\n';
+ const grid=Array(7).fill('⬜🟨⬜⬜⬜ ⬜⬜🟨⬜⬜').join('\n');
+ const loss=check('dordle',prefix+grid);
+ assert.equal(loss.ok,true);assert.deepEqual(loss.result.details,['Left: Not solved','Right: Not solved']);
+ assert.equal(check('dordle',prefix+'Board 1\nmissed\nBoard 2\nmissed','screenshot').result.outcome,'fail');
+ const win=check('dordle','Dordle Unlimited Daily #1803\n⬜⬜⬜⬜⬜ ⬜⬜⬜⬜⬜\n🟩🟩🟩🟩🟩 ⬜⬜⬜⬜⬜\n⬛⬛⬛⬛⬛ 🟩🟩🟩🟩🟩');
+ assert.equal(win.ok,true);assert.equal(win.result.summary,'Solved in 3/7 guesses');
+ assert.equal(check('dordle','Dordle Unlimited Daily #1803 3&5/7').ok,true);
+ assert.equal(check('dordle','Dordle Unlimited Daily #1803 5 guesses left').ok,false);
+ assert.equal(check('dordle','Dordle Unlimited Sequence #1803 4&6/7').ok,false);
+});

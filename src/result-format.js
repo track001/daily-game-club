@@ -13,7 +13,7 @@ export const scoreHints={
  tango:'Share the Tango puzzle number, solve time, and any mistakes/hints badges.',
  crossclimb:'Share the Crossclimb puzzle number, solve time, and any mistakes/hints badges.',
  pinpoint:'Share the Pinpoint puzzle number, guesses or final failure, and match result/no-hints when shown.',
- dordle:'Paste the Daily Dordle share with its puzzle number and both board scores, such as Daily Dordle #1234 4&6/7 or 5&X/7. Choose Daily, not Free Dordle.',
+ dordle:'Paste the Dordle.io Daily result with the puzzle number and paired emoji grid, or enter both board scores (e.g. Dordle Unlimited Daily #1234 4&6/7). Choose Daily, not Free play, Sequence, or Rescue.',
  wordle:'Paste the Wordle number and 1–6/6 or X/6. Include the colored guess rows when copying from the game.',
  cruxle:'Use the completed result with Cruxle, the attempt count or X/6, and the puzzle number or date if provided.',
  worldle:'Use the numbered daily share result with 1–6/6 or X/6 and the printed puzzle date.',
@@ -55,7 +55,7 @@ export function validateResult(game,raw,date,options={}){
  // Find the number adjacent to the correct title, never a random hash, streak, or URL.
  const p=new RegExp(name.source+'\\s*(?:#|No\\.?|Puzzle\\s*#|Daily Dive\\s*#)\\s*(\\d[\\d,]*)\\b','i').exec(s)
  ||(['wordle','cruxle'].includes(game)?new RegExp(name.source+'\\s+(\\d[\\d,]*)\\s+[1-6X]\\s*/\\s*6','i').exec(s):null)
- ||(game==='dordle'?s.match(/\bDaily\s+Dordle\s+#?\s*(\d[\d,]*)\s+[1-7X]\s*&\s*[1-7X]\s*\/\s*7\b/i):null)
+ ||(game==='dordle'?s.match(/\b(?:Daily\s+Dordle|Dordle(?:\s+Unlimited)?\s+Daily)\s+#?\s*(\d[\d,]*)\b/i):null)
  ||(game==='noillirk'?s.match(/\b(?:The Daily Climb|Daily Climb)\s*[·|:]?\s*(?:No\.?|#)\s*(\d[\d,]*)\b/i):null)
  ||(game==='contexto'?s.match(/\bcontexto(?:\.me)?\s*#\s*(\d[\d,]*)\b/i):null)
  ||(game==='poople'?s.match(/\bPoople\s*(?:💩\s*)?#\s*(\d[\d,]*)\b/iu):null)
@@ -81,15 +81,24 @@ export function validateResult(game,raw,date,options={}){
   return make('Solved in '+Number(t[1])+':'+t[2],'win',f);
  }
  if(game==='dordle'){
-  const m=s.match(/(?:^|\n)\s*Daily\s+Dordle\s+#?\s*(\d[\d,]*)\s+([1-7X])\s*&\s*([1-7X])\s*\/\s*7(?:\*|\s|$)/i);
-  if(!m||puzzle==null)return bad('Include the numbered Daily Dordle result and both board scores, for example 4&6/7 or 5&X/7.');
-  if(/\b(?:free dordle|free mode|practice dordle|unlimited dordle)\b/i.test(s))return bad('Only the Daily Dordle result is supported.');
-  const scores=m.slice(2,4).map(x=>x.toUpperCase());
+  const header=s.match(/(?:^|\n)\s*(?:Daily\s+Dordle|Dordle(?:\s+Unlimited)?\s+Daily)\s+#?\s*(\d[\d,]*)\b/i);
+  if(!header||puzzle==null)return bad('Include Dordle Unlimited Daily and the puzzle number.');
+  if(/\b(?:free dordle|free mode|practice dordle|unlimited dordle|sequence\s+#|rescue\s+#)\b/i.test(s))return bad('Only the Daily Dordle result is supported.');
+  const m=s.match(/(?:^|\n)\s*(?:Daily\s+Dordle|Dordle(?:\s+Unlimited)?\s+Daily)\s+#?\s*\d[\d,]*\s+([1-7X])\s*&\s*([1-7X])\s*\/\s*7(?:\*|\s|$)/i);
+  const rows=s.split('\n').map(line=>line.replace(/\s/g,'')).filter(line=>/^[🟩🟨⬛⬜]+$/u.test(line));
+  let scores=m?.slice(1,3).map(x=>x.toUpperCase());
+  if(!scores){
+   if(rows.length&&rows.every(row=>[...row].length===10)){
+    scores=[0,1].map(col=>{const i=rows.findIndex(row=>/^🟩{5}$/u.test([...row].slice(col*5,col*5+5).join('')));return i<0?'X':String(i+1)});
+    if(scores.includes('X')&&rows.length!==7)return bad('The daily puzzle grid is not finished.');
+   }else if(/\bout of guesses\b/i.test(s)&&/\bBoard\s+1\b[\s\S]*?\bmissed\b[\s\S]*?\bBoard\s+2\b[\s\S]*?\bmissed\b/i.test(s)){
+    scores=['X','X'];
+   }else return bad('Include the final paired grid or both board scores, such as 4&6/7 or 5&X/7.');
+  }
   const solved=scores.filter(x=>x!=='X').length,won=solved===2;
   if(won&&scores[0]===scores[1])return bad('Two distinct words cannot be solved by the same guess.');
   if(won&&fail.test(s))return bad('The result reports both success and failure.');
   const total=won?Math.max(...scores.map(Number)):7;
-  const rows=s.split('\n').map(line=>line.replace(/\s/g,'')).filter(line=>/^[🟩🟨⬛⬜]+$/u.test(line));
   if(rows.length){
    if(rows.length!==total||rows.some(row=>[...row].length!==10))return bad('The paired guess rows do not match the reported attempt count.');
    for(let col=0;col<2;col++){

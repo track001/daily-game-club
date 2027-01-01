@@ -65,6 +65,6 @@ test('all 26 game destinations and publisher labels use the same HTTPS playable 
    assert.doesNotMatch(url.pathname,/(^|\/)(about|faq|privacy|repo|help)(\/|$)/i,game.id);
    assert.equal(sourceFor(game).url,game.url,game.id);
  }
- const direct={contexto:'https://contexto.me/en/daily',perceptle:'https://perceptle.io/',valdle:'https://www.valdle.gg/guessAgent',loldle:'https://loldle.net/classic',pokedle:'https://pokedle.net/classic',gamedle:'https://www.gamedle.wtf/classic?lang=en'};
+ const direct={dordle:'https://dordle.io/',contexto:'https://contexto.me/en/daily',perceptle:'https://perceptle.io/',valdle:'https://www.valdle.gg/guessAgent',loldle:'https://loldle.net/classic',pokedle:'https://pokedle.net/classic',gamedle:'https://www.gamedle.wtf/classic?lang=en'};
  for(const [id,url] of Object.entries(direct))assert.equal(games.find(g=>g.id===id).url,url,id);
 });

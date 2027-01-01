@@ -6,7 +6,7 @@ export const approvedGameDestinations=Object.freeze({
  crossclimb:'https://www.linkedin.com/games/crossclimb/',
  tango:'https://www.linkedin.com/games/tango/',
  zip:'https://www.linkedin.com/games/zip/',
- dordle:'https://zaratustra.itch.io/dordle',
+ dordle:'https://dordle.io/',
  wordle:'https://www.nytimes.com/games/wordle/index.html',
  travle:'https://travle.earth/',
  krillion:'https://krillion.io/',
