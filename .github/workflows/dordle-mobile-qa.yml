@@ -1,0 +1,29 @@
+name: Dordle mobile score verification
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/check-dordle-mobile.mjs'
+      - '.github/workflows/dordle-mobile-qa.yml'
+      - 'src/result-format.js'
+permissions:
+  contents: read
+jobs:
+  dordle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated WebKit tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/dgc-dordle" --no-save --package-lock=false --ignore-scripts playwright@1.66.1
+          mkdir -p node_modules
+          ln -s "$RUNNER_TEMP/dgc-dordle/node_modules/playwright" node_modules/playwright
+          "$RUNNER_TEMP/dgc-dordle/node_modules/.bin/playwright" install --with-deps webkit
+      - name: Complete a guest Daily round and validate native share
+        run: node scripts/check-dordle-mobile.mjs
