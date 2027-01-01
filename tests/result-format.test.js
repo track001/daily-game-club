@@ -73,3 +73,14 @@ test('browser import only accepts supported IDs and requires user review',()=>{
  vm.runInNewContext(SHORTCUT_SCRIPT,{location:{hostname:'example.org',pathname:'/games/queens/'},document:{body:{innerText:'Queens #974\nSolved in 0:14'}},completion(v){result=v}});assert.equal(result,'');
  vm.runInNewContext(SHORTCUT_SCRIPT,{location:{hostname:'www.linkedin.com',pathname:'/games/queens/'},document:{body:{innerText:'Queens #974\nTime 0:14\nUnsolved grid'}},completion(v){result=v}});assert.equal(result,'');
 });
+
+test('Dordle supports daily two-board results and rejects practice and contradictory rows',()=>{
+ const win=check('dordle','Daily Dordle #0128 2&3/7\n⬜⬜🟨⬜⬜ ⬜⬜⬜🟨⬜\n🟩🟩🟩🟩🟩 ⬜🟩⬜⬜⬜\n⬛⬛⬛⬛⬛ 🟩🟩🟩🟩🟩');
+ assert.equal(win.ok,true);assert.equal(win.result.puzzle,128);assert.equal(win.result.summary,'Solved in 3/7 guesses');assert.deepEqual(win.result.details,['Left: 2/7 guesses','Right: 3/7 guesses']);assert.equal(win.result.dateChecked,false);
+ assert.equal(check('dordle','Daily Dordle 1234 6&4/7').result.outcome,'win');
+ assert.equal(check('dordle','Daily Dordle 1234 5&X/7').result.outcome,'fail');
+ assert.equal(check('dordle','Daily Dordle 1234 X&5/7').result.outcome,'fail');
+ assert.equal(check('dordle','Daily Dordle 1234 X&X/7').result.outcome,'fail');
+ for(const raw of ['Free Dordle 1234 5&6/7','Dordle #1234 5&6/7','Daily Dordle 1234 8&6/7','Daily Dordle 1234 6/7','Daily Dordle 1234 4&4/7','Daily Dordle 1234 2&3/7\n🟩🟩🟩🟩🟩 ⬜⬜⬜⬜⬜'])assert.equal(check('dordle',raw).ok,false,raw);
+ assert.equal(check('dordle','Daily Dordle 1234 4&6/7\n2026-12-29').code,'wrong-date');
+});

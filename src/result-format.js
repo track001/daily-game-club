@@ -1,7 +1,7 @@
 // Local evidence checks, not publisher authentication. Calendar anchors are documented in README.
 // Never store puzzle answers, picture contents, or unrelated page text.
-const NAMES={geoguessr:/\bgeoguessr\b/i,cruxle:/\bcruxle\b/i,wordle:/\bwordle\b/i,worldle:/\bworldle\b/i,travle:/\btravle\b/i,queens:/\bqueens\b/i,crossclimb:/\bcrossclimb\b/i,pinpoint:/\bpinpoint\b/i,tango:/\btango\b/i,zip:/\bzip\b/i,connections:/\bconnections\b/i,mini:/\b(?:the mini|mini crossword)\b/i,contexto:/\bcontexto\b/i,krillion:/\bkrillion\b/i,overwatchdle:/\b(?:overwatchdle|owdle)\b/i,valdle:/\b(?:valdle|valorantdle)\b/i,chessle:/\b(?:chessle|chessdle)\b/i,loldle:/\bloldle\b/i,pokedle:/\bpok[eé]dle\b/i,gamedle:/\bgamedle\b/i,noillirk:/\bnoillirk\b/i,perceptle:/\bperceptle\b/i,redactle:/\bredactle\b/i,framed:/\bframed\b/i,poople:/\bpoople\b/i};
-const TITLE={geoguessr:'GeoGuessr Daily Challenge',cruxle:'Cruxle',wordle:'Wordle',worldle:'Worldle',travle:'Travle',queens:'Queens',crossclimb:'Crossclimb',pinpoint:'Pinpoint',tango:'Tango',zip:'Zip',connections:'Connections',mini:'The Mini',contexto:'Contexto',krillion:'Krillion',overwatchdle:'Overwatchdle',valdle:'Valdle',chessle:'Chessle',loldle:'LoLdle',pokedle:'Pokédle',gamedle:'Gamedle',noillirk:'Noillirk',perceptle:'Perceptle',redactle:'Redactle',framed:'Framed',poople:'Poople'};
+const NAMES={dordle:/\bdordle\b/i,geoguessr:/\bgeoguessr\b/i,cruxle:/\bcruxle\b/i,wordle:/\bwordle\b/i,worldle:/\bworldle\b/i,travle:/\btravle\b/i,queens:/\bqueens\b/i,crossclimb:/\bcrossclimb\b/i,pinpoint:/\bpinpoint\b/i,tango:/\btango\b/i,zip:/\bzip\b/i,connections:/\bconnections\b/i,mini:/\b(?:the mini|mini crossword)\b/i,contexto:/\bcontexto\b/i,krillion:/\bkrillion\b/i,overwatchdle:/\b(?:overwatchdle|owdle)\b/i,valdle:/\b(?:valdle|valorantdle)\b/i,chessle:/\b(?:chessle|chessdle)\b/i,loldle:/\bloldle\b/i,pokedle:/\bpok[eé]dle\b/i,gamedle:/\bgamedle\b/i,noillirk:/\bnoillirk\b/i,perceptle:/\bperceptle\b/i,redactle:/\bredactle\b/i,framed:/\bframed\b/i,poople:/\bpoople\b/i};
+const TITLE={dordle:'Dordle',geoguessr:'GeoGuessr Daily Challenge',cruxle:'Cruxle',wordle:'Wordle',worldle:'Worldle',travle:'Travle',queens:'Queens',crossclimb:'Crossclimb',pinpoint:'Pinpoint',tango:'Tango',zip:'Zip',connections:'Connections',mini:'The Mini',contexto:'Contexto',krillion:'Krillion',overwatchdle:'Overwatchdle',valdle:'Valdle',chessle:'Chessle',loldle:'LoLdle',pokedle:'Pokédle',gamedle:'Gamedle',noillirk:'Noillirk',perceptle:'Perceptle',redactle:'Redactle',framed:'Framed',poople:'Poople'};
 const LI=['queens','crossclimb','pinpoint','tango','zip'];
 const TIMED=['queens','crossclimb','tango','zip','mini'];
 const ANCHORS={queens:['2024-05-01',1],crossclimb:['2024-05-01',1],pinpoint:['2024-05-01',1],tango:['2024-10-08',1],zip:['2025-03-18',1],wordle:['2026-12-30',2020],connections:['2026-12-30',1298],travle:['2026-12-29',1476],krillion:['2026-12-30',168],noillirk:['2026-09-27',1]};
@@ -13,6 +13,7 @@ export const scoreHints={
  tango:'Share the Tango puzzle number, solve time, and any mistakes/hints badges.',
  crossclimb:'Share the Crossclimb puzzle number, solve time, and any mistakes/hints badges.',
  pinpoint:'Share the Pinpoint puzzle number, guesses or final failure, and match result/no-hints when shown.',
+ dordle:'Paste the Daily Dordle share with its puzzle number and both board scores, such as Daily Dordle #1234 4&6/7 or 5&X/7. Choose Daily, not Free Dordle.',
  wordle:'Paste the Wordle number and 1–6/6 or X/6. Include the colored guess rows when copying from the game.',
  cruxle:'Use the completed result with Cruxle, the attempt count or X/6, and the puzzle number or date if provided.',
  worldle:'Use the numbered daily share result with 1–6/6 or X/6 and the printed puzzle date.',
@@ -54,6 +55,7 @@ export function validateResult(game,raw,date,options={}){
  // Find the number adjacent to the correct title, never a random hash, streak, or URL.
  const p=new RegExp(name.source+'\\s*(?:#|No\\.?|Puzzle\\s*#|Daily Dive\\s*#)\\s*(\\d[\\d,]*)\\b','i').exec(s)
  ||(['wordle','cruxle'].includes(game)?new RegExp(name.source+'\\s+(\\d[\\d,]*)\\s+[1-6X]\\s*/\\s*6','i').exec(s):null)
+ ||(game==='dordle'?s.match(/\bDaily\s+Dordle\s+#?\s*(\d[\d,]*)\s+[1-7X]\s*&\s*[1-7X]\s*\/\s*7\b/i):null)
  ||(game==='noillirk'?s.match(/\b(?:The Daily Climb|Daily Climb)\s*[·|:]?\s*(?:No\.?|#)\s*(\d[\d,]*)\b/i):null)
  ||(game==='contexto'?s.match(/\bcontexto(?:\.me)?\s*#\s*(\d[\d,]*)\b/i):null)
  ||(game==='poople'?s.match(/\bPoople\s*(?:💩\s*)?#\s*(\d[\d,]*)\b/iu):null)
@@ -77,6 +79,31 @@ export function validateResult(game,raw,date,options={}){
   if(game==='mini'&&!declaredDate)return bad('Include the dated Mini completion result so it can be matched to the selected day.');
   const f=flags(s,game);if(!f)return bad('The performance details contradict each other. Re-copy the original result.');
   return make('Solved in '+Number(t[1])+':'+t[2],'win',f);
+ }
+ if(game==='dordle'){
+  const m=s.match(/(?:^|\n)\s*Daily\s+Dordle\s+#?\s*(\d[\d,]*)\s+([1-7X])\s*&\s*([1-7X])\s*\/\s*7(?:\*|\s|$)/i);
+  if(!m||puzzle==null)return bad('Include the numbered Daily Dordle result and both board scores, for example 4&6/7 or 5&X/7.');
+  if(/\b(?:free dordle|free mode|practice dordle|unlimited dordle)\b/i.test(s))return bad('Only the Daily Dordle result is supported.');
+  const scores=m.slice(2,4).map(x=>x.toUpperCase());
+  const solved=scores.filter(x=>x!=='X').length,won=solved===2;
+  if(won&&scores[0]===scores[1])return bad('Two distinct words cannot be solved by the same guess.');
+  if(won&&fail.test(s))return bad('The result reports both success and failure.');
+  const total=won?Math.max(...scores.map(Number)):7;
+  const rows=s.split('\n').map(line=>line.replace(/\s/g,'')).filter(line=>/^[🟩🟨⬛⬜]+$/u.test(line));
+  if(rows.length){
+   if(rows.length!==total||rows.some(row=>[...row].length!==10))return bad('The paired guess rows do not match the reported attempt count.');
+   for(let col=0;col<2;col++){
+    const n=scores[col]==='X'?null:Number(scores[col]);
+    for(let i=0;i<rows.length;i++){
+     const board=[...rows[i]].slice(col*5,col*5+5).join('');
+     if(n===i+1?!/^🟩{5}$/u.test(board):n!=null&&i+1>n?!/^⬛{5}$/u.test(board):/^🟩{5}$/u.test(board))return bad('The board colors contradict the reported solve count.');
+    }
+   }
+  }
+  return make(won?'Solved in '+total+'/7 guesses':'Not solved · '+solved+'/2 words · 7 attempts',won?'win':'fail',[
+   'Left: '+(scores[0]==='X'?'Not solved':scores[0]+'/7 guesses'),
+   'Right: '+(scores[1]==='X'?'Not solved':scores[1]+'/7 guesses')
+  ]);
  }
  if(['wordle','cruxle','worldle','chessle'].includes(game)){
   const frac=s.match(/\b([1-6X])\s*\/\s*6(?!\d)/i);

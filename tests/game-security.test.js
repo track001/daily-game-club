@@ -4,10 +4,10 @@ import {readFileSync} from 'node:fs';
 import {approvedGameDestinations,pausedGames,gameLaunchUrl,gamePauseReason,gameFrameSandbox,officialAppStoreFor} from '../src/game-security.js';
 import {auditDestination} from '../scripts/audit-game-destinations.mjs';
 
-test('all 25 titles match a separate exact HTTPS launch registry; paused game never links out',async()=>{
+test('all 26 titles match a separate exact HTTPS launch registry; paused game never links out',async()=>{
  const source=readFileSync(new URL('../src/games.js',import.meta.url),'utf8').replaceAll('import.meta.env.BASE_URL','"/daily-game-club/"');
  const {games}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
- assert.equal(games.length,25);assert.equal(Object.keys(approvedGameDestinations).length,25);
+ assert.equal(games.length,26);assert.equal(Object.keys(approvedGameDestinations).length,26);
  for(const game of games){
   assert.equal(approvedGameDestinations[game.id],game.url);
   assert.equal(new URL(game.url).protocol,'https:');

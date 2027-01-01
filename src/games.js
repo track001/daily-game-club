@@ -5,6 +5,7 @@ export const games = [
  {id:'crossclimb',minutes:[2,5],name:'Crossclimb',url:'https://www.linkedin.com/games/crossclimb/',type:'Words',tags:['Words','Word Ladder','Logic'],description:'Solve clues and arrange the words so each step changes one letter.',icon:'https://static.licdn.com/aero-v1/sc/h/4mjo14pdidwm233ks38d99107',symbol:'↕',color:'#a5d8f7'},
  {id:'tango',minutes:[1,5],name:'Tango',url:'https://www.linkedin.com/games/tango/',type:'Logic',tags:['Logic','Patterns','Deduction'],description:'Balance suns and moons using equality and inequality clues.',icon:'https://media.licdn.com/media/AAYABATzAAwAAQAAAAAAAGdDDxyZbs7MRWuUy85EhfgX0A.svg',symbol:'☀',color:'#ffce75'},
  {id:'zip',minutes:[1,3],name:'Zip',url:'https://www.linkedin.com/games/zip/',type:'Logic',tags:['Logic','Pathfinding','Spatial'],description:'Connect numbered points in order with a single path that fills the grid.',icon:'https://media.licdn.com/media/AAYABATzAAwAAQAAAAAAAWm1j1BVtLDNQwuc3c1XKHTopg.svg',symbol:'Z',color:'#a4e4c4'},
+ {id:'dordle',name:'Dordle',url:'https://zaratustra.itch.io/dordle',type:'Words',tags:['Words','Deduction','Spelling'],minutes:[3,8],description:'Guess two five-letter words simultaneously in seven shared guesses. Choose Daily Dordle for your daily round.',aliases:['double wordle','daily dordle'],symbol:'D²',color:'#b6dca2'},
  {id:'wordle',minutes:[2,5],name:'Wordle',url:'https://www.nytimes.com/games/wordle/index.html',type:'Words',tags:['Words','Deduction','Spelling'],description:'Find a five-letter word in six guesses using color feedback.',icon:'https://www.nytimes.com/games-assets/v2/metadata/wordle-apple-touch-icon.png',symbol:'W',color:'#a9d6a1'},
  {id:'travle',minutes:[3,7],name:'Travle',url:'https://travle.earth/',type:'Geography',tags:['Geography','Routes','Logic'],description:'Travel from one country to another by naming connecting countries.',icon:'https://travle.earth/icons/apple-touch-icon-180x180.png',symbol:'◎',color:'#85d7ce'},
  {id:'krillion',minutes:[3,6],name:'Krillion',url:'https://krillion.io/',type:'Trivia',tags:['Trivia','Rarity','Timed'],description:'Answer seven timed trivia prompts with the rarest valid responses you can think of. Uncommon answers earn more points and take you deeper in the Daily Dive.',icon:'https://krillion.io/icon.png',symbol:'K',color:'#dcb9ff'},
@@ -34,6 +35,7 @@ const teuteuf={name:'Teuteuf Games',creator:'Oisín Carroll'};
 const publisherFor=game=>{
  if(game.url.includes('linkedin.com/games/'))return linkedin;
  if(game.url.includes('nytimes.com/'))return nyt;
+ if(game.id==='dordle')return {name:'zaratustra · itch.io',creator:'zaratustra'};
  if(game.id==='travle')return teuteuf;
  if(game.id==='worldle')return {...teuteuf,creator:undefined};
  if(game.id==='noillirk')return {name:'Daily Games',logo:'https://playdaily.org/favicon.ico?favicon.3f9pv84jv4h6n.ico',abbreviation:'DG'};
