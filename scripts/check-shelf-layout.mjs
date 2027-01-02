@@ -80,7 +80,7 @@ try{
   const user={id:uid,aud:'authenticated',role:'authenticated',email:'qa@example.invalid',app_metadata:{provider:'google'},user_metadata:{name:'Mobile QA'},created_at:'2026-12-30T00:00:00Z'};
   const jwt=encode({alg:'HS256',typ:'JWT'})+'.'+encode({sub:uid,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})+'.fake';
   if(new URLSearchParams(location.search).has('share'))localStorage.removeItem('dgc-auth-v2');else localStorage.setItem('dgc-auth-v2',JSON.stringify({access_token:jwt,refresh_token:'test-only',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user}));
-  const initial=()=>({rows:[],profile:inviteQA==='new'?null:{user_id:uid,display_name:'Mobile QA',first_name:'',last_name:'',avatar:'',username_changed_at:new Date(Date.now()-18*86400000-60000).toISOString(),username_history:[],time_zone:null},links:[]});
+  const initial=()=>({rows:[],profile:inviteQA==='new'?null:{user_id:uid,display_name:'Mobile QA',first_name:'',last_name:'',avatar:'',username_changed_at:new Date(Date.now()-18*86400000-60000).toISOString(),username_history:[],time_zone:null},links:[],requests:[{id:'own-mail',user_id:uid,name:'My QA message',kind:'help',status:'replied',details:'My original message',created_at:'2026-12-30T18:00:00Z',dgc_request_replies:[{id:'first-reply',body:'Initial reply from Ti',created_at:'2026-12-30T19:00:00Z'}]},{id:'other-mail',user_id:'00000000-0000-4000-8000-000000000002',name:'Other QA message',kind:'bug',status:'open',details:'Other player’s original message',created_at:'2026-12-30T17:00:00Z',dgc_request_replies:[]}],activity:[{id:'sent-qa',event_type:'request',other_name:'Puzzle Pal',is_requester:true,actor_is_you:true,event_at:'2026-12-30T17:00:00Z'}]});
   function get(){try{return JSON.parse(sessionStorage.getItem('dgc-qa'))||initial()}catch{return initial()}}
   function save(state){sessionStorage.setItem('dgc-qa',JSON.stringify(state))}
   const realFetch=window.fetch;
@@ -102,7 +102,14 @@ try{
    }
    if(url.pathname.endsWith('/dgc_shares'))return json(state.links);
    if(url.pathname.endsWith('/dgc_is_admin'))return json(auditQA);
-   if(url.pathname.endsWith('/dgc_requests')||url.pathname.endsWith('/dgc_request_replies'))return json([]);
+   if(url.pathname.endsWith('/dgc_requests')){
+    if(method==='GET'){const filter=url.searchParams.get('user_id');return json(state.requests.filter(x=>(auditQA&&!filter)||x.user_id===uid).sort((a,b)=>b.created_at.localeCompare(a.created_at)))}
+    if(method==='POST'){state.requests.unshift({...body,id:crypto.randomUUID(),status:'open',created_at:new Date().toISOString(),dgc_request_replies:[]});save(state);return empty()}
+    if(method==='PATCH'&&auditQA){const id=url.searchParams.get('id')?.slice(3);state.requests=state.requests.map(x=>x.id===id?{...x,...body}:x);save(state);return empty()}
+   }
+   if(url.pathname.endsWith('/dgc_request_replies')&&method==='POST'&&auditQA){const req=state.requests.find(x=>x.id===body.request_id);req.dgc_request_replies.push({id:crypto.randomUUID(),body:body.body,created_at:new Date().toISOString()});save(state);return empty()}
+   if(url.pathname.endsWith('/dgc_admin_inbox_senders')&&auditQA)return json(state.requests.filter(x=>body.p_requests.includes(x.id)).map(x=>({request_id:x.id,player_name:x.user_id===uid?'Mobile QA':'Other player'})));
+   if(url.pathname.endsWith('/dgc_friend_activity'))return json(state.activity.slice(body.p_offset,body.p_offset+body.p_limit));
    if(url.pathname.endsWith('/dgc_admin_audit_report')){
     if(!auditQA)return json({message:'Administrator access required',code:'42501'},403);
     const rows=[
@@ -118,7 +125,7 @@ try{
    if(url.pathname.endsWith('/dgc_read_share'))return json(state.rows.filter(row=>state.links.some(link=>link.token===body.p_token&&link.ids.includes(row.id))).map(row=>({...row,display_name:state.profile.display_name})));
    if(url.pathname.endsWith('/dgc_daily_results_with_aliases'))return json(state.rows.filter(x=>x.visibility==='profile'));
    if(url.pathname.endsWith('/dgc_social_state')){const friends=state.friends||(inviteQA?[]:[{id:'friend-qa',name:'Puzzle Pal',status:'accepted'},{id:'decline-qa',name:'Decline QA',status:'incoming'},{id:'accept-qa',name:'Accept QA',status:'incoming'}]);return json({code:'00000000-0000-4000-9100-000000000001',short_code:'ABCDEF123456',friend_count:friends.filter(p=>p.status==='accepted').length,discoverable:false,friends,people:[],shared:state.direct||[],blocked:[]});}
-   if(url.pathname.endsWith('/dgc_friend_action')){const friends=state.friends||(inviteQA?[]:[{id:'friend-qa',name:'Puzzle Pal',status:'accepted'},{id:'decline-qa',name:'Decline QA',status:'incoming'},{id:'accept-qa',name:'Accept QA',status:'incoming'}]);state.friends=body.p_action==='accept'?friends.map(p=>p.id===body.p_target?{...p,status:'accepted'}:p):friends.filter(p=>p.id!==body.p_target);save(state);return json(null);}
+   if(url.pathname.endsWith('/dgc_friend_action')){const friends=state.friends||(inviteQA?[]:[{id:'friend-qa',name:'Puzzle Pal',status:'accepted'},{id:'decline-qa',name:'Decline QA',status:'incoming'},{id:'accept-qa',name:'Accept QA',status:'incoming'}]);if(body.p_action==='accept'){state.activity.unshift({id:crypto.randomUUID(),event_type:'accepted',other_name:friends.find(p=>p.id===body.p_target)?.name,is_requester:false,actor_is_you:true,event_at:new Date().toISOString()})}state.friends=body.p_action==='accept'?friends.map(p=>p.id===body.p_target?{...p,status:'accepted'}:p):friends.filter(p=>p.id!==body.p_target);save(state);return json(null);}
    if(url.pathname.endsWith('/dgc_accept_invite')){if(!state.profile?.display_name)return json({message:'Set up your profile first'},400);state.inviteAccepts=(state.inviteAccepts||0)+1;state.friends=[{id:'inviter-qa',name:'Invite QA',status:'accepted'}];save(state);return json({id:'inviter-qa',name:'Invite QA',status:'accepted'})}
    if(url.pathname.endsWith('/dgc_player_profile')&&body.p_code===inviteToken)return json({id:'inviter-qa',name:'Invite QA',status:state.friends?.some(f=>f.id==='inviter-qa')?'accepted':'none',games:['wordle','zip','cruxle'],friend_count:0,mutuals:[],friends:null});
    if(url.pathname.endsWith('/dgc_player_profile'))return json({id:body.p_target||'friend-qa',name:body.p_target===uid?'Mobile QA':'Puzzle Pal',status:body.p_target===uid?'self':'accepted',games:['wordle','framed'],friend_count:2,mutuals:[{id:'other-qa',name:'Shared Pal'}],friends:[{id:uid,name:'Mobile QA'}]});
@@ -266,6 +273,30 @@ try{
  console.log('PASS foreground polling: remote friendship updates both count locations; remote score appears and disappears without refresh');
 
 
+ // Personal inbox: actual submission, timeline, and foreground reply refresh.
+ await clickText('My Inbox');
+ await waitFor('document.querySelector(".inbox-thread")?.innerText.includes("Initial reply from Ti")','personal inbox thread and reply');
+ assert.equal(await evaluate('document.querySelectorAll(".inbox-thread").length'),1);
+ assert.equal(await evaluate('document.querySelectorAll(".inbox-thread time[datetime]").length'),2);
+ assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+2'));
+ await clickText('Help Request');
+ await waitFor('document.querySelector(".modal textarea")','new inbox request');
+ await evaluate(`(()=>{const m=document.querySelector('.modal');for(const [el,value] of [[m.querySelector('input[required]'),'Inbox QA submission'],[m.querySelector('textarea'),'Request from mobile QA']]){Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value').set.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}))}return true})()`);
+ await clickText('Submit Request');
+ await waitFor('!document.querySelector(".modal")&&document.querySelector(".inbox-thread")?.innerText.includes("Inbox QA submission")','submitted message automatically appears');
+ await evaluate(`(()=>{const s=JSON.parse(sessionStorage.getItem('dgc-qa'));s.requests.find(x=>x.id==='own-mail').dgc_request_replies.push({id:'live-reply',body:'Live reply QA',created_at:new Date().toISOString()});sessionStorage.setItem('dgc-qa',JSON.stringify(s));return true})()`);
+ await waitFor('document.querySelector(".inbox-threads")?.innerText.includes("Live reply QA")','new developer reply without refresh');
+ await clickText('Friend Activity');
+ await waitFor('document.querySelectorAll(".activity-event").length===2','request and acceptance history');
+ assert.ok(await evaluate('document.querySelector(".friend-timeline").innerText.includes("You accepted Accept QA")&&document.querySelector(".friend-timeline").innerText.includes("You sent a friend request to Puzzle Pal")'));
+ assert.equal(await evaluate('document.querySelectorAll(".activity-event time[datetime]").length'),2);
+ await clickText('Manage Friends');
+ await waitFor('!!document.querySelector(".friends-overview")','manage friends from inbox');
+ await clickText('Friend Activity');
+ await waitFor('document.querySelectorAll(".activity-event").length===2','friend activity shortcut');
+ await clickText('My Inbox');
+ await waitFor('document.querySelector(".inbox-thread")?.innerText.includes("Inbox QA submission")','main inbox opens messages');
+ console.log('PASS mobile personal inbox: submitted message, timestamped replies, live reply, friend timeline and navigation');
  console.log('PASS mobile scores: visually structured result, evidence disclosure, two-column friend comparison, personal invite');
  const sharePage=base+'?share=qa-share-token';await send('Page.navigate',{url:sharePage});
  await waitFor('document.querySelectorAll(".share-view .result-card").length==='+count,'public shared result viewer');
@@ -301,7 +332,19 @@ try{
  // Admin-only readable audit cards, exact filters and mobile overflow checks.
  await send('Page.navigate',{url:base+'?qa-audit=1'});
  await waitFor('Array.from(document.querySelectorAll("button")).some(b=>b.textContent.trim()==="Developer Console")','admin console');
+ await clickText('My Inbox');
+ await waitFor('document.querySelectorAll(".inbox-thread").length===1','admin personal inbox');
+ assert.ok(await evaluate('document.querySelector(".inbox-thread").innerText.includes("My QA message")'));
  await clickText('Developer Console');
+ await waitFor('document.querySelectorAll(".inbox-thread").length===2&&document.querySelector(".inbox-threads").innerText.includes("Other player")','developer sees support queue and sender name');
+ await evaluate(`(()=>{const x=document.querySelector('textarea[aria-label="Reply to Other QA message"]');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(x,'Developer QA response');x.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
+ await evaluate(`[...document.querySelectorAll('.inbox-thread')].find(x=>x.innerText.includes('Other QA message')).querySelector('button.primary').click()`);
+ await waitFor('document.querySelector(".inbox-threads").innerText.includes("Developer QA response")','developer response stored');
+ await clickText('My Inbox');
+ await waitFor('document.querySelectorAll(".inbox-thread").length===1','admin personal inbox after reply');
+ assert.ok(await evaluate('!document.querySelector(".inbox-threads").innerText.includes("Developer QA response")'));
+ await clickText('Developer Console');
+ console.log('PASS separate admin personal and moderation inboxes; response stored in correct thread');
  await clickText('Security & Audit');
  await waitFor('document.querySelectorAll(".audit-card").length===2','audit cards');
  assert.ok(await evaluate('document.querySelector(".audit-card").innerText.includes("Saved a game result") && document.querySelector(".audit-card").innerText.includes("Mobile QA") && document.querySelector(".audit-card").innerText.includes("Framed") && document.querySelector(".audit-card").innerText.includes("Safari") && document.querySelector(".audit-card").innerText.includes("2001:db8")'));

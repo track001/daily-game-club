@@ -249,3 +249,42 @@ footer{background:#2b3731;border:1px solid #75836e;border-radius:24px 5px 24px 5
 .security-report-row button{color:#f2d4a0;font-size:.9rem;text-decoration:underline;text-underline-offset:3px}
 
 .official-app-link{display:inline-flex;align-items:center;justify-content:center;max-width:100%;white-space:normal;text-align:center;overflow-wrap:anywhere;margin-block:6px;}
+
+/* Private inbox: conversations and chronological friend activity. */
+.inbox-shortcut{background:#d9c2ed!important;border-color:#eddafa!important;color:#30273d!important;box-shadow:0 2px 0 #9277b1!important}
+.inbox-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 18px}
+.inbox-tabs button{min-width:0;white-space:normal;text-align:center;padding:12px 8px;min-height:44px}
+.inbox-tabs button.current{background:#cde4aa;color:#23392a;border:1px solid #e6f2ce;border-radius:8px;box-shadow:0 3px 0 #899d70}
+.inbox-intro{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0 14px}
+.inbox-intro>div{flex:1;min-width:160px}
+.inbox-intro h3{font-family:Georgia,serif;font-size:24px;margin:0 0 5px}
+.inbox-intro p,.inbox-privacy{font-size:.92rem;line-height:1.5;margin:6px 0 14px}
+.inbox-threads,.friend-timeline{display:grid;gap:14px;min-width:0}
+.inbox-thread{padding:16px;min-width:0;overflow-wrap:anywhere}
+.inbox-thread .support-card-head{align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.inbox-thread .support-card-head>div{flex:1;min-width:100px}
+.inbox-thread .support-card-head h3{font-family:Georgia,serif;font-size:clamp(1.25rem,4vw,1.6rem);margin:4px 0;line-height:1.2}
+.inbox-thread .support-card-head small{text-transform:uppercase;letter-spacing:.055em;font-size:.72rem;color:#cbd9c9}
+.inbox-thread .status-pill{font-size:.76rem;white-space:normal;border:1px solid #a480bf;background:#463653;color:#f4dafa}
+.inbox-thread .status-pill.open{background:#4a3924;border-color:#9e7851;color:#ffe2ad}
+.inbox-thread .status-pill.replied{background:#263d33;border-color:#9abd7e;color:#d6f2b4}
+.inbox-thread .status-pill.closed{background:#303b3c;border-color:#748985;color:#d3ded7}
+.inbox-message{border:1px solid #687e70;border-radius:12px;background:#27392f;padding:12px;margin:9px 0;min-width:0}
+.inbox-message.support-reply{background:#3d3952;border-color:#ac93c3;margin-left:12px}
+.inbox-message-head{display:flex;align-items:baseline;justify-content:space-between;gap:5px 18px;flex-wrap:wrap}
+.inbox-message-head strong{font-size:.9rem;color:#f5e7d1}
+.inbox-time{font-size:.8rem;line-height:1.4;color:#c4d4c5;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.inbox-message p{white-space:pre-wrap;margin:9px 0 0;line-height:1.6;overflow-wrap:anywhere}
+.submitted-url{display:grid;gap:3px;color:#b9c8be;font-size:.83rem;user-select:text}
+.inbox-awaiting{font-size:.85rem;margin:12px 2px 0}
+.inbox-pagination{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0}
+.inbox-pagination span{font-size:.85rem;color:#cedbcb}
+.activity-event{background:#33463c;border:1px solid #6e8374;border-radius:13px;padding:15px;display:grid;grid-template-columns:14px minmax(0,1fr);gap:12px;overflow-wrap:anywhere}
+.activity-dot{height:12px;width:12px;background:#ddbfef;box-shadow:0 0 0 4px #ddbfef28;border-radius:50%;margin-top:5px}
+.activity-event.received .activity-dot{background:#ffc98c;box-shadow:0 0 0 4px #ffc98c25}
+.activity-event.accepted .activity-dot{background:#cbe9a7;box-shadow:0 0 0 4px #cbe9a728}
+.activity-event.legacy .activity-dot{background:#abc0c7;box-shadow:0 0 0 4px #abc0c725}
+.activity-event h4{font-size:1.04rem;margin:0;color:#f8e8ce}
+.activity-event p{line-height:1.5;margin:5px 0 8px;font-size:.95rem}
+.friend-activity-shortcut{grid-column:1/-1}
+@media(max-width:520px){.inbox-thread{padding:12px}.inbox-message{padding:10px}.inbox-message.support-reply{margin-left:6px}.inbox-intro>button{width:100%}.inbox-tabs button{font-size:.85rem}.inbox-requests button{min-height:44px;flex:1 1 100%;font-size:.85rem}.inbox-shortcut{font-size:.85rem;min-height:38px}.activity-event{padding:13px}}
